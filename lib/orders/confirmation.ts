@@ -1,3 +1,4 @@
+import { publicStorefront } from "@/lib/storefront";
 import "server-only";
 
 import { getStripe } from "@/lib/stripe/server";
@@ -50,12 +51,17 @@ export async function getOrderForConfirmation({
   const { data, error } = await admin
     .from("orders")
     .select(
-      "order_reference, customer_first_name, customer_email, payment_status, fulfillment_status, total_cents, currency, delivery_method, is_demo, order_items(title, painting_slug)",
+      "order_reference, customer_first_name, customer_email, payment_status, fulfillment_status, total_cents, currency, delivery_method, stripe_mode, is_demo, order_items(title, painting_slug)",
     )
     .eq("id", orderId)
     .eq("order_reference", reference)
     .maybeSingle();
-  if (error || !data) return null;
+  if (
+    error ||
+    !data ||
+    (publicStorefront() && (data.is_demo || data.stripe_mode === "test"))
+  )
+    return null;
   const items = data.order_items as unknown as {
     title: string;
     painting_slug: string;
@@ -81,6 +87,7 @@ export async function getOrderForStripeSession(
 ): Promise<ConfirmationOrder | null> {
   if (!/^cs_(?:test|live)_[A-Za-z0-9]{16,250}$/.test(sessionId)) return null;
   const mode = sessionId.startsWith("cs_live_") ? "live" : "test";
+  if (publicStorefront() && mode === "test") return null;
   try {
     const session = await getStripe(mode, false).checkout.sessions.retrieve(
       sessionId,
@@ -90,13 +97,18 @@ export async function getOrderForStripeSession(
     const { data, error } = await createAdminClient()
       .from("orders")
       .select(
-        "order_reference, customer_first_name, customer_email, payment_status, fulfillment_status, total_cents, currency, delivery_method, is_demo, order_items(title, painting_slug)",
+        "order_reference, customer_first_name, customer_email, payment_status, fulfillment_status, total_cents, currency, delivery_method, stripe_mode, is_demo, order_items(title, painting_slug)",
       )
       .eq("id", orderId)
       .eq("stripe_checkout_session_id", session.id)
       .eq("stripe_mode", mode)
       .maybeSingle();
-    if (error || !data) return null;
+    if (
+      error ||
+      !data ||
+      (publicStorefront() && (data.is_demo || data.stripe_mode === "test"))
+    )
+      return null;
     const items = data.order_items as unknown as {
       title: string;
       painting_slug: string;

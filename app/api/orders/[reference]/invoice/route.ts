@@ -1,3 +1,4 @@
+import { publicStorefront } from "@/lib/storefront";
 import { NextResponse } from "next/server";
 import { getAccountIdentity } from "@/lib/auth/authorization";
 import type { StripeMode } from "@/lib/env";
@@ -21,6 +22,12 @@ export async function GET(
     .eq("order_reference", reference)
     .maybeSingle();
   if (!order) return new NextResponse("Invoice unavailable", { status: 404 });
+  if (
+    publicStorefront() &&
+    (order.is_demo || order.stripe_mode === "test") &&
+    !(user?.profile.role === "admin" && user.aal === "aal2")
+  )
+    return new NextResponse("Invoice unavailable", { status: 404 });
   let allowed =
     user?.id === order.customer_user_id ||
     (user?.profile.role === "admin" && user.aal === "aal2");

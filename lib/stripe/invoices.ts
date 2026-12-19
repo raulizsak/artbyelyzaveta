@@ -225,7 +225,7 @@ export async function ensureStripeInvoiceForOrder(
           currency: order.currency.toLowerCase(),
           customer: customerId,
           invoice: invoice.id,
-          description: "Insured artwork shipping",
+          description: "Australian artwork shipping",
           discountable: false,
           metadata: { order_id: order.id, kind: "shipping" },
         },

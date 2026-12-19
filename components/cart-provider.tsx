@@ -26,7 +26,7 @@ type CartContextValue = {
   setCartOpen: (open: boolean) => void;
 };
 
-const STORAGE_KEY = "art-by-elyzaveta-cart-v1";
+const STORAGE_KEY = "art-by-elyzaveta-cart-v2";
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -41,8 +41,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (value) {
         const parsed = JSON.parse(value) as CartItem[];
         // Local storage is the durable cart source and is only available after client mount.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        if (Array.isArray(parsed)) setItems(parsed.filter((item) => item.slug));
+        if (Array.isArray(parsed))
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setItems(
+            parsed.filter(
+              (item) =>
+                typeof item?.slug === "string" &&
+                !item.slug.startsWith("private-review-"),
+            ),
+          );
       }
     } catch {
       window.localStorage.removeItem(STORAGE_KEY);

@@ -88,8 +88,7 @@ export async function POST(request: Request) {
     if (
       paymentMode === "test" &&
       process.env.NODE_ENV === "production" &&
-      input.email !== process.env.EMAIL_TEST_RECIPIENT?.trim().toLowerCase() &&
-      input.email !== process.env.PRELAUNCH_TEST_CUSTOMER?.trim().toLowerCase()
+      input.email !== process.env.EMAIL_TEST_RECIPIENT?.trim().toLowerCase()
     )
       return NextResponse.json(
         {
@@ -275,7 +274,7 @@ export async function POST(request: Request) {
                 {
                   shipping_rate_data: {
                     type: "fixed_amount",
-                    display_name: "Insured artwork shipping",
+                    display_name: "Australian artwork shipping",
                     fixed_amount: {
                       amount: reservation.shipping_cents,
                       currency: reservation.currency.toLowerCase(),
@@ -330,7 +329,6 @@ export async function POST(request: Request) {
     };
     console.error("checkout-session-creation-failed", {
       name: checkoutError?.name,
-      message: checkoutError?.message,
       type: checkoutError?.type,
       code: checkoutError?.code,
       param: checkoutError?.param,

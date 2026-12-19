@@ -1,3 +1,4 @@
+import { publicStorefront } from "@/lib/storefront";
 import Link from "next/link";
 import { formatMoney } from "@/lib/catalog";
 import { requireAccount } from "@/lib/auth/authorization";
@@ -7,12 +8,17 @@ import { createClient } from "@/lib/supabase/server";
 
 export default async function Page() {
   const user = await requireAccount("/account/orders");
-  const { data: orders, error } = await (await createClient())
+  const query = (await createClient())
     .from("orders")
     .select(
       "order_reference, created_at, total_cents, currency, payment_status, delivery_method, fulfillment_status, commission_eta, tracking_url, order_items(title)",
     )
-    .eq("customer_user_id", user.id)
+    .eq("customer_user_id", user.id);
+  if (publicStorefront())
+    query.or(
+      "stripe_mode.eq.live,and(stripe_mode.is.null,order_type.eq.commission)",
+    );
+  const { data: orders, error } = await query
     .order("created_at", { ascending: false })
     .limit(24);
   if (error) throw new Error("Order history could not be loaded.");

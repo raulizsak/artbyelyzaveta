@@ -1,3 +1,4 @@
+import { publicStorefront } from "@/lib/storefront";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -27,13 +28,19 @@ export default async function Page({
   const { data: owned, error } = await supabase
     .from("orders")
     .select(
-      "id, order_type, order_reference, created_at, delivered_at, cancelled_at, total_cents, currency, payment_status, fulfillment_status, order_status, shipping_address, delivery_method, tracking_carrier, tracking_number, tracking_url, tracking_status, latest_tracking_event, last_tracking_check_at, commission_eta, customer_status_message, order_items(title, image_path, dimensions, medium), order_events(event_type, customer_safe_description, created_at), invoices(id, invoice_reference)",
+      "id, stripe_mode, order_type, order_reference, created_at, delivered_at, cancelled_at, total_cents, currency, payment_status, fulfillment_status, order_status, shipping_address, delivery_method, tracking_carrier, tracking_number, tracking_url, tracking_status, latest_tracking_event, last_tracking_check_at, commission_eta, customer_status_message, order_items(title, image_path, dimensions, medium), order_events(event_type, customer_safe_description, created_at), invoices(id, invoice_reference)",
     )
     .eq("order_reference", reference)
     .eq("customer_user_id", user.id)
     .maybeSingle();
   if (error) throw new Error("Order details could not be loaded.");
-  if (!owned) notFound();
+  if (
+    !owned ||
+    (publicStorefront() &&
+      owned.stripe_mode !== "live" &&
+      !(owned.order_type === "commission" && owned.stripe_mode === null))
+  )
+    notFound();
   // Only these two commission fields are outside the customer SELECT grant.
   const commission =
     owned.order_type === "commission"

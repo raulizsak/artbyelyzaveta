@@ -1,3 +1,4 @@
+import { publicStorefront } from "@/lib/storefront";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,11 +34,15 @@ export default async function GuestOrderPage({
   const { data: order } = await admin
     .from("orders")
     .select(
-      "order_reference, created_at, total_cents, currency, payment_status, fulfillment_status, order_status, delivery_method, tracking_carrier, tracking_url, commission_eta, commission_stage, expected_dispatch, customer_status_message, order_items(title, dimensions, medium), order_events(event_type, customer_safe_description, created_at)",
+      "stripe_mode,is_demo,order_reference, created_at, total_cents, currency, payment_status, fulfillment_status, order_status, delivery_method, tracking_carrier, tracking_url, commission_eta, commission_stage, expected_dispatch, customer_status_message, order_items(title, dimensions, medium), order_events(event_type, customer_safe_description, created_at)",
     )
     .eq("id", orderId)
     .maybeSingle();
-  if (!order) notFound();
+  if (
+    !order ||
+    (publicStorefront() && (order.is_demo || order.stripe_mode === "test"))
+  )
+    notFound();
 
   const items = order.order_items as unknown as {
     title: string;

@@ -159,6 +159,7 @@ async function loadPaintings(slug?: string): Promise<Painting[]> {
       )
     `,
     )
+    .neq("painting_media.variant", "original")
     .in("status", ["available", "reserved", "sold"])
     .not("published_at", "is", null)
     .order("featured", { ascending: false })
@@ -170,22 +171,9 @@ async function loadPaintings(slug?: string): Promise<Painting[]> {
   if (error) throw new Error(`Unable to load paintings: ${error.message}`);
   return (data as PaintingRow[]).map(mapPainting).filter((item) => {
     if (!item.media.length) return false;
-    if (
+    return (
       !item.slug.startsWith("private-review-") &&
       item.category !== "Pre-launch verification"
-    )
-      return true;
-    // Fixtures are never part of the collection or sitemap. Only the allowlisted
-    // detail URLs can open, and only in the password-protected test deployment.
-    return Boolean(
-      !publicStorefront() &&
-        slug &&
-        process.env.PREVIEW_GATE_ENABLED === "true" &&
-        process.env.PAYMENT_MODE === "test" &&
-        process.env.ENABLE_TEST_CHECKOUT === "true" &&
-        process.env.PRELAUNCH_TEST_PAINTING_IDS?.split(",").some(
-          (id) => id.trim() === item.id,
-        ),
     );
   });
 }
