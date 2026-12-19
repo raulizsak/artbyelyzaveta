@@ -124,6 +124,45 @@ test("room preview and lightbox are keyboard dismissible", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
+test("a tap immediately after a fast swipe opens the new photograph", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "mobile-chromium",
+    "Requires touch input.",
+  );
+  await page.goto("/shop/cows-at-dusk", { waitUntil: "networkidle" });
+  const button = page.getByRole("button", { name: "Open image full screen" });
+  // Reproduce browsers that emit touch events but omit the synthetic click.
+  const gesture = (from: number, to: number) =>
+    button.evaluate(
+      (element, coords) => {
+        for (const [index, clientX] of coords.entries()) {
+          const event = new Event(index ? "touchend" : "touchstart", {
+            bubbles: true,
+          });
+          const points = [{ clientX, clientY: 150 }];
+          Object.assign(event, {
+            touches: index ? [] : points,
+            changedTouches: points,
+          });
+          element.dispatchEvent(event);
+        }
+      },
+      [from, to],
+    );
+  await gesture(300, 60);
+  await expect(
+    page.getByRole("button", { name: "Show view 2" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await gesture(170, 170);
+  await expect(page.getByRole("dialog")).toHaveAccessibleName(/view 2$/);
+  await expect(page.getByRole("button", { name: "Close modal" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
 test("mobile gallery survives rapid repeated thumbnail changes and navigation", async ({
   page,
 }, testInfo) => {

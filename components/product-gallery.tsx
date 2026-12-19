@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, Expand, Sofa } from "lucide-react";
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import BasicModal from "@/components/smoothui/basic-modal";
 import type { Painting } from "@/lib/catalog";
@@ -20,7 +20,18 @@ export function ProductGallery({ painting }: { painting: Painting }) {
   );
   const currentRoom = rooms[roomIndex] ?? null;
   const reduce = useReducedMotion();
-  const start = useRef<{ x: number; y: number } | null>(null);
+  const start = useRef<{
+    x: number;
+    y: number;
+    time: number;
+    moved: boolean;
+  } | null>(null);
+  const pendingTap = useRef<number | undefined>(undefined);
+  const clearTap = useCallback(
+    () => window.clearTimeout(pendingTap.current),
+    [],
+  );
+  useEffect(() => clearTap, [clearTap]);
   const step = (delta: number) =>
     setActive((i) => (i + delta + media.length) % media.length);
   // Touch browsers may leave focus on the document after tapping a modal button.
@@ -37,20 +48,45 @@ export function ProductGallery({ painting }: { painting: Painting }) {
   }, [lightbox, media.length]);
   const swipe = {
     onTouchStart(event: React.TouchEvent) {
+      clearTap();
       const point = event.touches[0];
       start.current =
         event.touches.length === 1
-          ? { x: point.clientX, y: point.clientY }
+          ? {
+              x: point.clientX,
+              y: point.clientY,
+              time: event.timeStamp,
+              moved: false,
+            }
           : null;
+    },
+    onTouchMove(event: React.TouchEvent) {
+      const origin = start.current;
+      if (!origin) return;
+      const point = event.touches[0];
+      if (Math.hypot(point.clientX - origin.x, point.clientY - origin.y) > 8)
+        origin.moved = true;
+    },
+    onTouchCancel() {
+      start.current = null;
     },
     onTouchEnd(event: React.TouchEvent) {
       if (!start.current) return;
       const point = event.changedTouches[0];
       const dx = point.clientX - start.current.x;
       const dy = point.clientY - start.current.y;
+      const tap =
+        !start.current.moved &&
+        Math.hypot(dx, dy) <= 8 &&
+        event.timeStamp - start.current.time < 350;
       start.current = null;
       if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5)
         step(dx < 0 ? 1 : -1);
+      else if (tap && !lightbox) {
+        // Chromium can suppress the click on the first tap after a fast swipe.
+        // Let a normal click win, then handle only a missed single-finger tap.
+        pendingTap.current = window.setTimeout(() => setLightbox(true), 120);
+      }
     },
   };
 
@@ -71,7 +107,10 @@ export function ProductGallery({ painting }: { painting: Painting }) {
       <div className="product-gallery__main" {...swipe}>
         <button
           aria-label="Open image full screen"
-          onClick={() => setLightbox(true)}
+          onClick={() => {
+            clearTap();
+            setLightbox(true);
+          }}
           type="button"
         >
           <Image

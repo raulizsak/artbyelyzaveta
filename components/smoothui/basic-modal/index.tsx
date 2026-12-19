@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useOnClickOutside } from "usehooks-ts";
 
@@ -65,8 +65,8 @@ export default function BasicModal({
     }
   }, [isOpen]);
 
-  // Close on Escape key press and focus trap
-  useEffect(() => {
+  // Handle Escape as soon as the dialog appears, including timer-driven opens.
+  useLayoutEffect(() => {
     if (!isOpen) {
       return;
     }

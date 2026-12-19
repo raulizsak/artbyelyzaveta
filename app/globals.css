@@ -1067,6 +1067,10 @@ blockquote {
 .product-gallery {
   min-width: 0;
 }
+.product-gallery__main,
+.lightbox-image {
+  touch-action: pan-y pinch-zoom;
+}
 .product-gallery__main {
   background: #e9e3d7;
 }
