@@ -1,13 +1,28 @@
 # Rollback
 
-## Protected review as of 19 December 2026
+## Emergency return to protected review
 
-1. Keep the public Coming Soon page. Set `PREVIEW_GATE_ENABLED=true`, `ENABLE_SEARCH_INDEXING=false`, `ENABLE_LIVE_CHECKOUT=false`, `ENABLE_TEST_CHECKOUT=false` and `ENABLE_DEMO_CHECKOUT=false`. Keep the preview secrets and the studio email restriction. Stop new checkout sessions without disabling reconciliation.
-2. For a gallery regression, redeploy `46e8f1b68e81d393a9b0b7a917abe23dc430c6fd` with the protected environment. The earlier baseline is `0f68d561b45021c86df1e6c40a37f623ff28053d`. For a later launch rollback, use the verified December app in the [release record](PRIVATE_REVIEW_2026-12-19.md). Check environment settings again after rollback. Old snapshots can contain live flags.
-3. Confirm a public 200 on the waitlist, 307 to preview on Shop, 403 on anonymous checkout, 200 on health and a blanket indexing block. Check outstanding Stripe sessions in their original mode. Keep webhook credentials, reconcile payments and refunds, then verify queue and worker health.
-4. Preserve all orders, event logs and artwork. Compare with private backups in an isolated restore first. Repair database issues with an additive migration. Never import a snapshot over newer business data.
+1. Stop new sales immediately. In the existing Render service apply all fields below in one change and rebuild the known-good reviewed code. The [readiness report](FINAL_READINESS_2026-12-19.md) records the protected release. If the newest app is the problem, the tested private fallback is `ffb5bdee275d50cf9af01e5f91e26fe4137fcf8a`. Verify the effective environment after redeployment. Never restore an old environment wholesale.
 
-Only this section and the tracking procedure below apply to the protected release. All older launch, demo and Convex procedures are archival.
+```text
+STOREFRONT_MODE=private
+PREVIEW_GATE_ENABLED=true
+PAYMENT_MODE=disabled
+ENABLE_LIVE_CHECKOUT=false
+ENABLE_TEST_CHECKOUT=false
+ENABLE_DEMO_CHECKOUT=false
+EMAIL_DELIVERY_MODE=test
+ENABLE_SEARCH_INDEXING=false
+EMAIL_TEST_RECIPIENT=hello@artbyelyzaveta.shop
+PRELAUNCH_TEST_PAINTING_IDS=
+PRELAUNCH_TEST_CUSTOMER=
+```
+
+2. Keep preview password and cookie secrets. Preserve Stripe keys, webhook secrets and the worker. Keep new customer mail under review while restricted. Check active or pending Stripe sessions in the mode recorded on each order. Expire unpaid sessions before considering a stock release. Reconcile asynchronous successes, refunds, invoices and queued messages. A switch cannot revoke an already opened Stripe session. Check the provider log before any resend.
+3. In a clean session verify Coming Soon and the waitlist at the root (200), 307 to preview for Home, Shop, Checkout, Account and Admin, anonymous session creation 403, health 200, robots blocking all and a root-only sitemap. Confirm protected access still works and the checkout reports unavailable. Check error logs and Admin → Notifications.
+4. Reinstate affected marketplace holds by exact ID if required. Preserve waitlist, payments, order amounts and all events. Never import a backup over newer business data. Use [isolated recovery](DISASTER_RECOVERY.md) to prepare a reviewed forward repair before reopening.
+
+Only this procedure and the tracking section below apply to this release. Older procedures are archival.
 
 ## 17TRACK tracking automation
 

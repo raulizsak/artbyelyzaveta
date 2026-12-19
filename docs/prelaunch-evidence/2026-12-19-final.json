@@ -1,0 +1,530 @@
+{
+  "date": "2026-12-19",
+  "timeZone": "Australia/Melbourne",
+  "currency": "AUD",
+  "paymentMode": "disabled",
+  "launchApproved": false,
+  "database": [
+    {
+      "capturedAt": "2026-12-19T07:34:57.668152Z",
+      "ciphertextSha256": "5762ddc08cde5687e77a7e8c4a8d69c0281b77fcd5e76f1839baf727d94403db",
+      "storageSha256": "1add684a67c08306981c5d4f7f1344226caa88b382a01270a342c86aa09736c3",
+      "storageReadRows": 747,
+      "packets": 187,
+      "restoredAt": "2026-12-19T07:38:14.111Z",
+      "productionRestoreWrites": false,
+      "totalRows": 77311,
+      "tableChecksumsPassed": 68,
+      "tables": {
+        "auth.audit_log_entries": 0,
+        "auth.custom_oauth_providers": 0,
+        "auth.flow_state": 10,
+        "auth.identities": 6,
+        "auth.instances": 0,
+        "auth.mfa_amr_claims": 14,
+        "auth.mfa_challenges": 9,
+        "auth.mfa_factors": 1,
+        "auth.mfa_recovery_code_sets": 0,
+        "auth.mfa_recovery_codes": 0,
+        "auth.oauth_authorizations": 0,
+        "auth.oauth_client_states": 0,
+        "auth.oauth_clients": 0,
+        "auth.oauth_consents": 0,
+        "auth.one_time_tokens": 5,
+        "auth.refresh_tokens": 28,
+        "auth.saml_providers": 0,
+        "auth.saml_relay_states": 0,
+        "auth.schema_migrations": 85,
+        "auth.scim_tokens": 0,
+        "auth.scim_users": 0,
+        "auth.sessions": 7,
+        "auth.sso_domains": 0,
+        "auth.sso_providers": 0,
+        "auth.users": 6,
+        "auth.webauthn_challenges": 0,
+        "auth.webauthn_credentials": 0,
+        "cron.job": 1,
+        "cron.job_run_details": 76104,
+        "public.admin_audit_log": 34,
+        "public.commission_enquiries": 9,
+        "public.commission_inspiration_files": 9,
+        "public.contact_enquiries": 6,
+        "public.customer_addresses": 1,
+        "public.discount_products": 6,
+        "public.discount_redemptions": 9,
+        "public.discount_stripe_catalog": 4,
+        "public.discounts": 3,
+        "public.email_delivery_attempts": 57,
+        "public.email_outbox": 82,
+        "public.email_worker_health": 1,
+        "public.invoices": 3,
+        "public.order_discounts": 9,
+        "public.order_events": 89,
+        "public.order_items": 27,
+        "public.orders": 27,
+        "public.painting_media": 183,
+        "public.painting_stripe_catalog": 28,
+        "public.paintings": 17,
+        "public.payment_methods": 0,
+        "public.profiles": 6,
+        "public.rate_limit_events": 98,
+        "public.refunds": 2,
+        "public.return_evidence": 0,
+        "public.return_requests": 0,
+        "public.stripe_events": 32,
+        "public.subscribers": 5,
+        "storage.bucket_lifecycle_states": 0,
+        "storage.buckets": 5,
+        "storage.buckets_analytics": 0,
+        "storage.buckets_vectors": 0,
+        "storage.lifecycle_abandoned_artifacts": 0,
+        "storage.migrations": 84,
+        "storage.objects": 192,
+        "storage.s3_multipart_uploads": 0,
+        "storage.s3_multipart_uploads_parts": 0,
+        "storage.vector_indexes": 0,
+        "supabase_migrations.schema_migrations": 7
+      },
+      "policies": 45,
+      "schemaGrants": 31,
+      "tableGrants": 1340,
+      "columnGrants": null,
+      "functionGrants": 145
+    },
+    {
+      "capturedAt": "2026-12-19T09:05:10.310056Z",
+      "ciphertextSha256": "e6b98c5468104d9c5b0c5fcb1c826a9f971d557d5bf989f2ef911b4d48ebfc83",
+      "storageSha256": "70a711e20c011a89469aa6d3899dc7d3e46673d11be8d6463cbfceae106bdb62",
+      "storageReadRows": 815,
+      "packets": 188,
+      "restoredAt": "2026-12-19T09:08:49.844Z",
+      "productionRestoreWrites": false,
+      "totalRows": 77476,
+      "tableChecksumsPassed": 68,
+      "tables": {
+        "auth.audit_log_entries": 0,
+        "auth.custom_oauth_providers": 0,
+        "auth.flow_state": 11,
+        "auth.identities": 7,
+        "auth.instances": 0,
+        "auth.mfa_amr_claims": 15,
+        "auth.mfa_challenges": 9,
+        "auth.mfa_factors": 1,
+        "auth.mfa_recovery_code_sets": 0,
+        "auth.mfa_recovery_codes": 0,
+        "auth.oauth_authorizations": 0,
+        "auth.oauth_client_states": 0,
+        "auth.oauth_clients": 0,
+        "auth.oauth_consents": 0,
+        "auth.one_time_tokens": 5,
+        "auth.refresh_tokens": 29,
+        "auth.saml_providers": 0,
+        "auth.saml_relay_states": 0,
+        "auth.schema_migrations": 85,
+        "auth.scim_tokens": 0,
+        "auth.scim_users": 0,
+        "auth.sessions": 8,
+        "auth.sso_domains": 0,
+        "auth.sso_providers": 0,
+        "auth.users": 7,
+        "auth.webauthn_challenges": 0,
+        "auth.webauthn_credentials": 0,
+        "cron.job": 1,
+        "cron.job_run_details": 76195,
+        "public.admin_audit_log": 42,
+        "public.commission_enquiries": 9,
+        "public.commission_inspiration_files": 9,
+        "public.contact_enquiries": 6,
+        "public.customer_addresses": 1,
+        "public.discount_products": 6,
+        "public.discount_redemptions": 12,
+        "public.discount_stripe_catalog": 4,
+        "public.discounts": 3,
+        "public.email_delivery_attempts": 61,
+        "public.email_outbox": 86,
+        "public.email_worker_health": 1,
+        "public.invoices": 5,
+        "public.order_discounts": 12,
+        "public.order_events": 100,
+        "public.order_items": 31,
+        "public.orders": 30,
+        "public.painting_media": 183,
+        "public.painting_stripe_catalog": 28,
+        "public.paintings": 17,
+        "public.payment_methods": 0,
+        "public.profiles": 7,
+        "public.rate_limit_events": 110,
+        "public.refunds": 3,
+        "public.return_evidence": 0,
+        "public.return_requests": 0,
+        "public.stripe_events": 44,
+        "public.subscribers": 5,
+        "storage.bucket_lifecycle_states": 0,
+        "storage.buckets": 5,
+        "storage.buckets_analytics": 0,
+        "storage.buckets_vectors": 0,
+        "storage.lifecycle_abandoned_artifacts": 0,
+        "storage.migrations": 84,
+        "storage.objects": 192,
+        "storage.s3_multipart_uploads": 0,
+        "storage.s3_multipart_uploads_parts": 0,
+        "storage.vector_indexes": 0,
+        "supabase_migrations.schema_migrations": 7
+      },
+      "policies": 45,
+      "schemaGrants": 31,
+      "tableGrants": 1340,
+      "columnGrants": 180,
+      "functionGrants": 146
+    }
+  ],
+  "filesByBucket": {
+    "artwork-public": 150,
+    "artwork-originals": 33,
+    "commission-inspiration": 9,
+    "return-evidence": 0,
+    "invoices": 0
+  },
+  "dailyTask": {
+    "firstTrialUTC": "2026-12-19T09:24:23.159Z",
+    "result": 0,
+    "localTime": "19:00",
+    "objects": 192,
+    "tables": 28,
+    "rows": 817,
+    "sha256": "c63348a4fd930dd9d751fe280ccc8df87351535ac77d8afb6c279f56d836764e"
+  },
+  "registration": {
+    "freshPlusAlias": true,
+    "originalPreserved": true,
+    "confirmationUTC": "2026-12-19T08:51:40Z",
+    "recoveryUTC": "2026-12-19T08:53:38Z",
+    "gmailAuth": ["SPF", "DKIM", "DMARC"],
+    "emailLayoutWidths": [320, 375, 390, 430, 768],
+    "passwordReset": true,
+    "profile": true,
+    "history": true,
+    "ownInvoice": "PDF",
+    "otherInvoice": 404,
+    "nonAdminDestination": "/account",
+    "logoutChecked": true
+  },
+  "paymentsInCents": {
+    "provider": "Stripe test",
+    "mixedGuest": {
+      "subtotal": 24000,
+      "discount": 2400,
+      "shipping": [1500, 3000],
+      "paid": 26100,
+      "pdfBytes": 40564,
+      "missingToken": 404
+    },
+    "customerCollection": {
+      "subtotal": 12000,
+      "discount": 1200,
+      "shipping": 0,
+      "paid": 10800,
+      "refunded": 10800
+    },
+    "declined": {
+      "amount": 12300,
+      "paid": 0,
+      "session": "expired",
+      "order": "cancelled"
+    },
+    "liveCharges": 0,
+    "preservedHistoricalAmounts": 27
+  },
+  "cleanup": {
+    "reviewPaintingsArchived": 6,
+    "reviewStripeTestProductsInactive": 6,
+    "reviewStripeTestPricesInactive": 6,
+    "reviewDiscountArchived": true,
+    "historicalJobsClosed": 8,
+    "sourceEnquiriesPreserved": 8,
+    "resent": 0
+  },
+  "providers": {
+    "stripeEnabledEventTypesPerMode": 10,
+    "trackingUnsigned": 401,
+    "trackingSignedPreviousReview": 200,
+    "trackingQuota": 200,
+    "trackingUsed": 0
+  },
+  "advisors": {
+    "security": {
+      "error": 0,
+      "warning": 5,
+      "info": 2
+    },
+    "performance": {
+      "error": 0,
+      "warning": 0,
+      "info": 18
+    }
+  },
+  "render": {
+    "revision": "b538d80fac51077075e5da770b6a9942a704b5d5",
+    "deploy": "dep-dcj4utuk1f9s73a3p5rg",
+    "completed": "2026-12-19T09:35:55.895196Z",
+    "observedPrivateStatus": "live",
+    "gate": {
+      "paths": ["/", "/shop", "/checkout", "/home"],
+      "samples": 20,
+      "first": "2026-12-19T09:33:51.372Z",
+      "last": "2026-12-19T09:37:05.920Z",
+      "passed": 20
+    },
+    "errorAndFatalLogsAfterCutover": 0
+  },
+  "qa": {
+    "start": "2026-12-19T09:36:05.812Z",
+    "anonymousChecks": [
+      {
+        "path": "/",
+        "status": 200,
+        "pass": true
+      },
+      {
+        "path": "/shop",
+        "status": 307,
+        "pass": true
+      },
+      {
+        "path": "/checkout",
+        "status": 307,
+        "pass": true
+      },
+      {
+        "path": "/account",
+        "status": 307,
+        "pass": true
+      },
+      {
+        "path": "/admin",
+        "status": 307,
+        "pass": true
+      },
+      {
+        "path": "/home",
+        "status": 307,
+        "pass": true
+      },
+      {
+        "path": "/api/health",
+        "status": 200,
+        "pass": true
+      },
+      {
+        "path": "/sitemap.xml",
+        "status": 200,
+        "pass": true
+      },
+      {
+        "path": "/robots.txt",
+        "status": 200,
+        "pass": true
+      },
+      {
+        "path": "/api/checkout/session",
+        "status": 403,
+        "pass": true
+      }
+    ],
+    "pages": 112,
+    "failures": [],
+    "errors": [],
+    "widthChecks": [
+      {
+        "width": 320,
+        "browser": "Chromium",
+        "count": 14,
+        "widestOverflow": 0,
+        "failedImages": 0,
+        "missingAlt": 0,
+        "singleHeading": true
+      },
+      {
+        "width": 375,
+        "browser": "WebKit",
+        "count": 14,
+        "widestOverflow": 0,
+        "failedImages": 0,
+        "missingAlt": 0,
+        "singleHeading": true
+      },
+      {
+        "width": 390,
+        "browser": "Chromium",
+        "count": 14,
+        "widestOverflow": 0,
+        "failedImages": 0,
+        "missingAlt": 0,
+        "singleHeading": true
+      },
+      {
+        "width": 430,
+        "browser": "WebKit",
+        "count": 14,
+        "widestOverflow": 0,
+        "failedImages": 0,
+        "missingAlt": 0,
+        "singleHeading": true
+      },
+      {
+        "width": 768,
+        "browser": "Chromium",
+        "count": 14,
+        "widestOverflow": 0,
+        "failedImages": 0,
+        "missingAlt": 0,
+        "singleHeading": true
+      },
+      {
+        "width": 1024,
+        "browser": "Chromium",
+        "count": 14,
+        "widestOverflow": 0,
+        "failedImages": 0,
+        "missingAlt": 0,
+        "singleHeading": true
+      },
+      {
+        "width": 1440,
+        "browser": "Chromium",
+        "count": 14,
+        "widestOverflow": 0,
+        "failedImages": 0,
+        "missingAlt": 0,
+        "singleHeading": true
+      },
+      {
+        "width": 1920,
+        "browser": "Chromium",
+        "count": 14,
+        "widestOverflow": 0,
+        "failedImages": 0,
+        "missingAlt": 0,
+        "singleHeading": true
+      }
+    ],
+    "paths": [
+      "/",
+      "/preview",
+      "/home",
+      "/shop",
+      "/shop/lighthouse",
+      "/about",
+      "/contact",
+      "/commissions",
+      "/cart",
+      "/checkout",
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/policies/shipping-policy"
+    ],
+    "localAuthenticatedRoutes": 19,
+    "unit": 160,
+    "pgTAP": 174,
+    "browserDatabase": 6,
+    "browserStorefront": 22,
+    "platformSkips": 6,
+    "npmAudit": 0,
+    "npmAuditRuntime": 0
+  },
+  "catalogue": [
+    {
+      "slug": "cows-at-dusk",
+      "status": "available",
+      "artworkCents": 123300,
+      "shippingCents": 3000,
+      "marketplaceHold": true
+    },
+    {
+      "slug": "wandering-stillness",
+      "status": "available",
+      "artworkCents": 36000,
+      "shippingCents": 1500,
+      "marketplaceHold": true
+    },
+    {
+      "slug": "among-the-flock",
+      "status": "sold",
+      "artworkCents": 35000,
+      "shippingCents": 1500,
+      "marketplaceHold": false
+    },
+    {
+      "slug": "shiny-peony",
+      "status": "available",
+      "artworkCents": 30600,
+      "shippingCents": 1500,
+      "marketplaceHold": true
+    },
+    {
+      "slug": "wildflowers",
+      "status": "available",
+      "artworkCents": 40500,
+      "shippingCents": 1500,
+      "marketplaceHold": true
+    },
+    {
+      "slug": "two-rivers",
+      "status": "available",
+      "artworkCents": 38700,
+      "shippingCents": 1500,
+      "marketplaceHold": true
+    },
+    {
+      "slug": "lighthouse",
+      "status": "available",
+      "artworkCents": 72900,
+      "shippingCents": 3000,
+      "marketplaceHold": true
+    },
+    {
+      "slug": "sunset-valley",
+      "status": "sold",
+      "artworkCents": 48600,
+      "shippingCents": 3000,
+      "marketplaceHold": false
+    },
+    {
+      "slug": "white-shadows",
+      "status": "available",
+      "artworkCents": 30600,
+      "shippingCents": 1500,
+      "marketplaceHold": true
+    },
+    {
+      "slug": "before-the-rain",
+      "status": "available",
+      "artworkCents": 40500,
+      "shippingCents": 2000,
+      "marketplaceHold": true
+    }
+  ],
+  "fullBagCents": {
+    "subtotal": 413100,
+    "domesticShipping": 15500,
+    "shipped": 428600,
+    "collection": 413100,
+    "withoutCowsAtDusk": 289800
+  },
+  "isolatedPublicBuild": {
+    "homepage": true,
+    "homeRedirect": 307,
+    "sitemap": true,
+    "robots": true,
+    "productMetadata": true,
+    "allHeldQuotes": 409,
+    "heldCheckout": 409,
+    "heldOriginals": 8,
+    "demo": 503,
+    "testWorkShippingCents": 2000,
+    "testWorkTotalCents": 33000,
+    "realProviderKeys": false,
+    "localClonesDisposed": true
+  }
+}

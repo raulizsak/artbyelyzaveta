@@ -1,13 +1,13 @@
 # Operations
 
-> Start with the [19 December private review](PRIVATE_REVIEW_2026-12-19.md) and [future launch checklist](PRODUCTION_GO_LIVE_CHECKLIST.md). Earlier payment reports are historical.
+> Start with the [final private release](FINAL_READINESS_2026-12-19.md), [recovery procedure](DISASTER_RECOVERY.md) and [future launch checklist](PRODUCTION_GO_LIVE_CHECKLIST.md). Earlier payment reports are historical.
 
 ## Environments and cost boundary
 
 - Supabase project: `art-by-elyzaveta` (`fhxgcvdwvagqnxgydyca`), Sydney `ap-southeast-2`, Free.
 - Render uses the existing Singapore Starter web service, the `prelaunch/production-readiness` branch, manual deploys and the `artbyelyzaveta.shop` domain.
 - Keep `PREVIEW_GATE_ENABLED=true` and `ENABLE_SEARCH_INDEXING=false`. The public root serves Coming Soon and its subscriber form.
-- Keep `PAYMENT_MODE=test`, `ENABLE_LIVE_CHECKOUT=false`, `ENABLE_TEST_CHECKOUT=true` and the private test artwork allowlist. Never restore old live flags from an environment snapshot.
+- Keep `STOREFRONT_MODE=private`, `PAYMENT_MODE=disabled`, `ENABLE_LIVE_CHECKOUT=false`, `ENABLE_TEST_CHECKOUT=false` and `ENABLE_DEMO_CHECKOUT=false`. Keep both review allowlists empty. See [rollback](ROLLBACK.md) for every protected setting.
 - Keep application email in test mode and restricted to the approved studio address. Supabase Auth has its own SMTP settings.
 - No public launch, real payment, or fresh paid upgrade is authorized.
 
@@ -104,6 +104,12 @@ Password-reset links return to `/reset-password`. Recheck redirects after any do
 - Only AAL2 admins can use `Reset demo order`, and only when `is_demo=true`.
 - Shipped/delivered purchases use the return workflow rather than cancellation.
 - Audit and timeline rows are append-only from the application.
+
+## Daily studio work
+
+Use Admin → Enquiries to read Contact and Commission messages. Use Notifications for the independent delivery record and worker heartbeat. Reading a message sends nothing. Do not infer receipt from a queued job. Check the studio inbox, including Bin, and provider activity before authorising a retry.
+
+Set dimensions in centimetres. The longest side sets Australian shipping per original. Use the override only for a documented exception. Recheck publication and any marketplace hold after edits. Keep direct prices and promotions within the approved commercial terms. The dashboard excludes test payments. Use Stripe test mode and the separate audit history to investigate archived tests.
 
 ## Routine checks
 

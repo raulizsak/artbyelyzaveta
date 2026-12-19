@@ -2,6 +2,8 @@
 
 19 December 2026, Melbourne time
 
+> Historical snapshot. The [final readiness report](FINAL_READINESS_2026-12-19.md) supersedes this review. Test paintings and the review code are archived and checkout is disabled.
+
 **Ready for private review. Public sales remain closed.** The public [landing page](https://artbyelyzaveta.shop/) still offers the waitlist. Open the [private home page](https://artbyelyzaveta.shop/preview?next=%2Fhome) with the existing preview password. See [review instructions](#i-private-preview) for the test paintings, invoices and admin tools.
 
 ## A. Git

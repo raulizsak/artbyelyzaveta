@@ -1,28 +1,48 @@
-# Art by Elyzaveta launch checklist
+# Publishing the shop
 
-**For a future, explicit launch request only.** The [19 December release](PRIVATE_REVIEW_2026-12-19.md) is a private review. Public visitors must continue to see Coming Soon until approval.
+**Wait for explicit owner authorisation.** The [current release](FINAL_READINESS_2026-12-19.md) is private. The switch is implemented. No code edit, domain transfer, database reset or merge to main is needed. Record the operator, timestamp, approval, exact release SHA, non-secret flags and previous healthy deployment.
 
-## Before switching
+## Before changing Render
 
-- [ ] Record the approved commit, current environment flag values and last healthy Render release. Keep credentials out of the release notes. Take fresh database and Storage backups and verify a restore on an isolated copy.
-- [ ] Sign in with studio MFA. Check each work against physical stock and other listings. Confirm prices, dimensions, framing, certificate, dispatch timing, insured shipping, collection arrangements, discounts and policies. Check any unresolved enquiries under Admin → Notifications against the inbox before resending anything.
-- [ ] Archive remaining review-only listings or remove their publication dates without deleting order history. Expire open test sessions and disable test-only discounts. Confirm the public catalogue and sitemap contain no test entries. Check each available work has a matching active live AUD price.
-- [ ] Run `npm run check`, `npm run test:db`, `npm run test:e2e:db` and `npm run test:e2e` against isolated test services. Verify owner access, customer signup with a fresh approved inbox, recovery, test checkout, invoices, worker heartbeat, email delivery and signed tracking callback. Check current provider limits and the backup plan.
+1. Take a [fresh encrypted backup](DISASTER_RECOVERY.md) and verify the isolated restore. Check local `npm run check`, `npm run test:db`, `npm run test:e2e:db` and `npm run test:e2e` against that release. Check health, studio MFA, worker heartbeat, provider quotas, support mailbox, HTTPS and the primary domain.
+2. Confirm which works are cleared for direct pricing and online discounts under the [marketplace terms](https://bluethumb.com.au/p/membership-agreement). Eight saleable originals are on hold. Recheck physical possession, exclusivity, prices, active promotions, current marketplace availability, signed front, dimensions, insured services if advertised, dispatch and collection arrangements. Check each matching live Stripe price in AUD. Leave unapproved works held. A switch with all holds intact would offer no available originals.
+3. In the verified Sydney Supabase project, capture the prior hold values. For each cleared original, replace both placeholders below with its verified UUID and current approved price in cents. Require exactly one returned row each time. An empty result means stop and investigate. Never run a bulk release. New work listed elsewhere must be held before publishing. Never release review fixtures.
 
-## Open the site only after approval
+```sql
+update public.paintings set marketplace_hold = false
+where id = '<approved UUID>'::uuid and price_cents = <approved cents>
+  and marketplace_hold and status = 'available' and published_at is not null
+  and slug not like 'private-review-%'
+  and category is distinct from 'Pre-launch verification'
+returning id, slug, price_cents, shipping_cents, marketplace_hold;
+```
 
-- [ ] Prepare the launch code while the gate stays on. The current `app/page.tsx` always renders Coming Soon. Make the approved release serve Home at `/`, keep a reversible Coming Soon path and redirect `/home` to the canonical homepage. Update canonical links, navigation, site chrome and sitemap. Keep the waitlist records.
-- [ ] Check the live Stripe account, live keys and the signed `https://artbyelyzaveta.shop/api/stripe/webhook` destination. Retain both sets of webhook secrets for reconciliation. Switch to `PAYMENT_MODE=live`, `ENABLE_LIVE_CHECKOUT=true`, `ENABLE_TEST_CHECKOUT=false` and `ENABLE_DEMO_CHECKOUT=false`. Remove `PRELAUNCH_TEST_PAINTING_IDS`.
-- [ ] After checking for pending test jobs, set `EMAIL_DELIVERY_MODE=live` and remove `EMAIL_TEST_RECIPIENT`. Check the verified sender, studio recipient, Supabase Auth redirects and scheduled worker. Keep private account, order and admin checks active.
-- [ ] Release the approved code with `PREVIEW_GATE_ENABLED=false` and `ENABLE_SEARCH_INDEXING=true`. Rebuild and deploy on the existing Render service. Verify health, HTTPS and the www redirect. Check Home, Shop, details, cart and checkout on a phone and desktop. No operator charge is needed.
-- [ ] Inspect `/robots.txt`, `/sitemap.xml`, canonical URLs, product prices and availability, social previews and search exclusions. Keep checkout, order links, login, account, APIs, preview and administration out of search results.
+Changing a hold also changes the anonymous database catalogue policy immediately. Do this only in the authorised window. An individual hold can be restored by setting it true by verified ID, without changing sale state or amounts.
 
-## Monitor the first real order
+4. In Admin check Enquiries and Notifications. Reconcile any incomplete test sessions and messages before switching mail. Verify live key types in `STRIPE_LIVE_SECRET_KEY` and `NEXT_PUBLIC_STRIPE_LIVE_PUBLISHABLE_KEY`, the signed destination `https://artbyelyzaveta.shop/api/stripe/webhook`, both webhook secrets and both key sets for reconciliation. Preserve Supabase, Auth, worker, preview and tracking secrets. Verify `STORE_NOTIFICATION_EMAIL`, SMTP2GO sender, Auth callback URLs and the 17TRACK destination in [Operations](OPERATIONS.md). Leave the subscriber list in place.
 
-- [ ] Match one successful Stripe payment and signed webhook to one order, discount, shipping fee, sold original, paid invoice and each expected email. Confirm guest and owner access. Update any external marketplace listing promptly to prevent a second sale.
-- [ ] For dispatch, buy the label through Australia Post, save the real tracking number and verify 17TRACK registration, the carrier scan, the customer link and the delivered email. For collection, confirm instructions, zero shipping and handover without a tracking call.
-- [ ] Monitor Render errors, Supabase availability, webhook retries, invoice retrieval, mail queue, delivery failures and stock during the first day. Resolve uncertain SMTP outcomes against the provider activity log before a retry.
+## Authorised release
 
-## Emergency stop
+On the existing Render web service, confirm manual deploys, the reviewed SHA on `prelaunch/production-readiness` and the production domain. In Environment apply all these fields together. Empty values mean remove the field. Keep all other values. Save, rebuild and deploy the reviewed commit once. Do not republish a previous environment export.
 
-Disable both checkout flags immediately. Preserve webhook credentials and reconcile existing sessions, payments and refunds. For a full rollback, restore the verified protected build and its preview flags, including blocked indexing and test-recipient mode. Verify Coming Soon, the gate and the health endpoint. Follow the [rollback procedure](ROLLBACK.md) without overwriting business records.
+```text
+STOREFRONT_MODE=public
+PREVIEW_GATE_ENABLED=false
+PAYMENT_MODE=live
+ENABLE_LIVE_CHECKOUT=true
+ENABLE_TEST_CHECKOUT=false
+ENABLE_DEMO_CHECKOUT=false
+EMAIL_DELIVERY_MODE=live
+ENABLE_SEARCH_INDEXING=true
+EMAIL_TEST_RECIPIENT=
+PRELAUNCH_TEST_PAINTING_IDS=
+PRELAUNCH_TEST_CUSTOMER=
+```
+
+The storefront checks the combined mode on the server. Changing just the preview flag cannot open the production store. Checkout also checks Stripe key types. Keep the previous deployment available for [emergency rollback](ROLLBACK.md).
+
+## Acceptance and monitoring
+
+- Open a new browser without cookies. Verify health 200, actual Home at `/`, HTTP 307 from `/home` to `/`, Shop, search, filters, correctly priced Product metadata, responsive gallery, bag, shipping tiers, free collection, discounts and the live checkout surface. No operator charge is necessary. Verify test and demo checkout are unavailable.
+- Verify the correct canonical domain, public robots and sitemap. Inspect the list of URLs for held, draft, archived and review works. Verify account and admin still require sign-in, admin requires MFA, and a guest cannot open another order or its invoice.
+- Watch errors, memory, scheduler, mail and webhook retries through the first day. Reconcile the first genuine sale to a single reservation, charge, sold original, discount, invoice, order timeline and messages. Immediately reconcile external availability. For the first real shipment verify the actual carrier scan and delivery update. Collection must never register a parcel. Roll back immediately for any privacy, payment or inventory discrepancy.
