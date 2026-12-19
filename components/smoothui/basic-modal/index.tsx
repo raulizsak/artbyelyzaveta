@@ -55,9 +55,10 @@ export default function BasicModal({
     if (isOpen) {
       previousActiveElementRef.current = document.activeElement as HTMLElement;
       // Focus the close button or first focusable element when modal opens
-      setTimeout(() => {
-        closeButtonRef.current?.focus();
-      }, 100);
+      const frame = requestAnimationFrame(() =>
+        closeButtonRef.current?.focus({ preventScroll: true }),
+      );
+      return () => cancelAnimationFrame(frame);
     } else if (previousActiveElementRef.current) {
       // Restore focus when modal closes
       previousActiveElementRef.current.focus();

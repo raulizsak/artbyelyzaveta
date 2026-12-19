@@ -7,10 +7,14 @@ import type { PaintingMedia } from "@/lib/catalog";
 export function ArtworkImage({
   media,
   eager,
+  room,
 }: {
   media: PaintingMedia;
   eager: boolean;
+  room?: PaintingMedia;
 }) {
+  const [preview, setPreview] = useState(false);
+  const [ready, setReady] = useState(false);
   const [state, setState] = useState<"loading" | "loaded" | "error">("loading");
   const widthAt = (max: number) =>
     Math.max(
@@ -32,7 +36,11 @@ export function ArtworkImage({
           Photograph unavailable. Open artwork for details.
         </span>
       ) : (
-        <picture>
+        <picture
+          onPointerEnter={(event) => {
+            if (room && event.pointerType === "mouse") setPreview(true);
+          }}
+        >
           {media.cardSrc ? (
             <source
               sizes="(min-width: 1440px) 23vw, (min-width: 1024px) 30vw, (min-width: 390px) 45vw, 92vw"
@@ -51,6 +59,19 @@ export function ArtworkImage({
             width={media.width}
           />
         </picture>
+      )}
+      {preview && room && (
+        <Image
+          className="painting-card__room"
+          data-ready={ready}
+          alt=""
+          src={room.cardSrc ?? room.src}
+          unoptimized
+          width={room.width}
+          height={room.height}
+          onLoad={() => setReady(true)}
+          onError={() => setReady(false)}
+        />
       )}
     </>
   );

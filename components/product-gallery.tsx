@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { Expand, Sofa } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, Expand, Sofa } from "lucide-react";
+import { useEffect, useMemo, useState, useRef } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import BasicModal from "@/components/smoothui/basic-modal";
 import type { Painting } from "@/lib/catalog";
 
@@ -18,10 +19,56 @@ export function ProductGallery({ painting }: { painting: Painting }) {
     [media],
   );
   const currentRoom = rooms[roomIndex] ?? null;
+  const reduce = useReducedMotion();
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const step = (delta: number) =>
+    setActive((i) => (i + delta + media.length) % media.length);
+  // Touch browsers may leave focus on the document after tapping a modal button.
+  useEffect(() => {
+    if (!lightbox) return;
+    function move(event: KeyboardEvent) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const delta = event.key === "ArrowLeft" ? -1 : 1;
+      setActive((i) => (i + delta + media.length) % media.length);
+    }
+    document.addEventListener("keydown", move);
+    return () => document.removeEventListener("keydown", move);
+  }, [lightbox, media.length]);
+  const swipe = {
+    onTouchStart(event: React.TouchEvent) {
+      const point = event.touches[0];
+      start.current =
+        event.touches.length === 1
+          ? { x: point.clientX, y: point.clientY }
+          : null;
+    },
+    onTouchEnd(event: React.TouchEvent) {
+      if (!start.current) return;
+      const point = event.changedTouches[0];
+      const dx = point.clientX - start.current.x;
+      const dy = point.clientY - start.current.y;
+      start.current = null;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5)
+        step(dx < 0 ? 1 : -1);
+    },
+  };
 
   return (
-    <div className="product-gallery">
-      <div className="product-gallery__main">
+    <div
+      className="product-gallery"
+      onKeyDown={(event) => {
+        if (
+          !lightbox &&
+          !roomPreview &&
+          (event.key === "ArrowLeft" || event.key === "ArrowRight")
+        ) {
+          event.preventDefault();
+          step(event.key === "ArrowRight" ? 1 : -1);
+        }
+      }}
+    >
+      <div className="product-gallery__main" {...swipe}>
         <button
           aria-label="Open image full screen"
           onClick={() => setLightbox(true)}
@@ -70,7 +117,14 @@ export function ProductGallery({ painting }: { painting: Painting }) {
         size="full"
         title={`${painting.title} — view ${active + 1}`}
       >
-        <div className="lightbox-image">
+        <motion.div
+          className="lightbox-image"
+          key={current.src}
+          initial={reduce ? false : { opacity: 0.6, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.23 }}
+          {...swipe}
+        >
           <Image
             alt={current.alt}
             height={current.height}
@@ -78,7 +132,28 @@ export function ProductGallery({ painting }: { painting: Painting }) {
             src={current.largeSrc}
             width={current.width}
           />
-        </div>
+        </motion.div>
+        {media.length > 1 && (
+          <div className="gallery-nav">
+            <button
+              type="button"
+              aria-label="Previous view"
+              onClick={() => step(-1)}
+            >
+              <ArrowLeft size={18} />
+            </button>
+            <span aria-live="polite">
+              {active + 1} / {media.length}
+            </span>
+            <button
+              type="button"
+              aria-label="Next view"
+              onClick={() => step(1)}
+            >
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        )}
       </BasicModal>
 
       <BasicModal

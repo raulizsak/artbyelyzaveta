@@ -75,6 +75,7 @@ export function filterPaintings(
           b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)
         );
       return (
+        Number(a.status === "sold") - Number(b.status === "sold") ||
         Number(b.featured) - Number(a.featured) ||
         b.createdAt.localeCompare(a.createdAt) ||
         a.id.localeCompare(b.id)

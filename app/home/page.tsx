@@ -2,12 +2,22 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Brush, Frame, ShieldCheck } from "lucide-react";
 import SmoothButton from "@/components/ui/smoothui/smooth-button";
-import { formatMoney, paintingDimensions } from "@/lib/catalog";
-import { getFeaturedPainting } from "@/lib/catalog-data";
+import { paintingDimensions } from "@/lib/catalog";
+import { getPaintings } from "@/lib/catalog-data";
+import { FeaturedArt } from "@/components/featured-art";
+import { PaintingCard } from "@/components/painting-card";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Original oil paintings from Melbourne",
+  alternates: { canonical: "/home" },
+};
 
 export default async function HomePage() {
-  const painting = await getFeaturedPainting();
-  if (!painting) {
+  const paintings = await getPaintings();
+  const available = paintings.filter((item) => item.status === "available");
+  const selection = (available.length ? available : paintings).slice(0, 4);
+  if (!selection.length) {
     return (
       <main className="page-shell shell" id="main-content">
         <header className="page-intro">
@@ -18,17 +28,18 @@ export default async function HomePage() {
       </main>
     );
   }
-  const roomImage =
-    painting.media.find((item) => item.kind === "room") ?? painting.media[0];
+  const highlights = available.slice(1, 4);
   return (
     <main id="main-content">
       <section className="hero shell">
         <div className="hero__copy">
-          <p className="eyebrow">Oil paintings · Melbourne, Australia</p>
-          <h1>Original oil paintings by a Ukrainian artist.</h1>
+          <p className="eyebrow">Elyzaveta Izsak · Melbourne, Australia</p>
+          <h1>
+            Original oil paintings by a <em>Ukrainian artist.</em>
+          </h1>
           <p className="hero__lede">
-            Moody landscapes painted in oil to bring calm, warmth and a sense of
-            place into your home.
+            A river before rain, white petals in shadow, cattle in the last
+            light of day. Explore Elyzaveta’s landscapes and still lifes.
           </p>
           <div className="button-row">
             <SmoothButton
@@ -49,23 +60,14 @@ export default async function HomePage() {
             </SmoothButton>
           </div>
         </div>
-        <div className="hero__art">
-          <div className="hero__frame">
-            <Image
-              alt={painting.media[0].alt}
-              fetchPriority="high"
-              height={1080}
-              loading="eager"
-              sizes="(max-width: 800px) 94vw, 56vw"
-              src={painting.media[0].src}
-              width={1080}
-            />
-          </div>
-          <p>
-            <em>{painting.title}</em> · {painting.medium} on{" "}
-            {painting.surface?.toLowerCase() ?? "artist surface"}
-          </p>
-        </div>
+        <FeaturedArt
+          works={selection.map((p) => ({
+            slug: p.slug,
+            title: p.title,
+            image: p.media[0],
+            dimensions: paintingDimensions(p),
+          }))}
+        />
       </section>
 
       <section className="trust-strip shell" aria-label="Artwork assurances">
@@ -80,44 +82,24 @@ export default async function HomePage() {
         </span>
       </section>
 
-      <section className="featured shell">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">One-of-one</p>
-            <h2>Available Paintings</h2>
-          </div>
-          <Link className="text-link" href="/shop">
-            Shop all <ArrowRight aria-hidden="true" size={16} />
-          </Link>
-        </div>
-        <div className="featured__grid">
-          <Image
-            alt={roomImage.alt}
-            className="featured__image"
-            height={1402}
-            sizes="(max-width: 800px) 100vw, 58vw"
-            src={roomImage.src}
-            width={1122}
-          />
-          <div className="featured__details">
-            <span className="availability">
-              <i /> One original available
-            </span>
-            <h3>{painting.title}</h3>
-            <p>{paintingDimensions(painting)}</p>
-            <p>
-              {painting.medium ?? "Original artwork"}
-              {painting.surface ? ` on ${painting.surface.toLowerCase()}` : ""}
-            </p>
-            <strong>
-              {formatMoney(painting.priceCents, painting.currency)}
-            </strong>
-            <Link className="view-painting" href={`/shop/${painting.slug}`}>
-              View Painting <ArrowRight aria-hidden="true" size={18} />
+      {highlights.length > 0 && (
+        <section className="featured shell">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">From the studio</p>
+              <h2>Available paintings</h2>
+            </div>
+            <Link className="text-link" href="/shop">
+              Shop all <ArrowRight aria-hidden="true" size={16} />
             </Link>
           </div>
-        </div>
-      </section>
+          <div className="studio-works">
+            {highlights.map((p) => (
+              <PaintingCard key={p.id} painting={p} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="editorial-split shell">
         <div className="editorial-split__image">
@@ -130,11 +112,11 @@ export default async function HomePage() {
         </div>
         <div className="editorial-split__copy">
           <p className="eyebrow">Meet the artist</p>
-          <h2>Paintings shaped by place, feeling and patient observation.</h2>
+          <h2>Meet Elyzaveta Izsak</h2>
           <p>
-            Elyzaveta creates original works from Melbourne, with a focus on
-            atmosphere and the emotional pull of landscape. Each painting is
-            made as a singular object for a home that values art with presence.
+            In her Melbourne studio, Elyzaveta paints the way light changes a
+            familiar place. Look closely at a field or a riverbank and you’ll
+            find individual strokes of ochre, grey and green.
           </p>
           <Link className="view-painting" href="/about">
             About Elyzaveta <ArrowRight aria-hidden="true" size={18} />
@@ -155,8 +137,8 @@ export default async function HomePage() {
               <div>
                 <strong>Share your idea</strong>
                 <p>
-                  Tell Lisa about the place, memory, atmosphere or image you
-                  would like painted.
+                  Tell Elyzaveta about the place, memory, atmosphere or image
+                  you would like painted.
                 </p>
               </div>
             </li>
@@ -182,7 +164,7 @@ export default async function HomePage() {
             </li>
           </ol>
           <p className="commission-banner__prompt">
-            Begin with a considered, no-pressure enquiry.
+            You can send a reference photo with your enquiry.
           </p>
           <SmoothButton
             asChild
@@ -195,12 +177,6 @@ export default async function HomePage() {
             </Link>
           </SmoothButton>
         </div>
-      </section>
-
-      <section className="studio-note shell">
-        <p className="eyebrow">From the studio</p>
-        <h2>A quiet space for process, new work and works in progress.</h2>
-        <p>Studio notes will appear here as the collection grows.</p>
       </section>
     </main>
   );

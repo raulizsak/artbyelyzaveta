@@ -116,6 +116,12 @@ test("room preview and lightbox are keyboard dismissible", async ({ page }) => {
   ).toBeHidden();
   await page.getByRole("button", { name: "Open image full screen" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Next view", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveAccessibleName(/view 2$/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("dialog")).toHaveAccessibleName(/view 1$/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
 });
 
 test("mobile gallery survives rapid repeated thumbnail changes and navigation", async ({

@@ -10,6 +10,9 @@ export function PaintingCard({
   eager?: boolean;
 }) {
   const media = painting.media[0];
+  const room = painting.media.find(
+    (item) => item.kind === "room" && item.src !== media?.src,
+  );
   return (
     <article className="painting-card">
       <Link
@@ -19,24 +22,26 @@ export function PaintingCard({
       >
         <div className="painting-card__image">
           {media ? (
-            <ArtworkImage eager={eager} media={media} />
+            <ArtworkImage eager={eager} media={media} room={room} />
           ) : (
             <span className="artwork-image-error">Photograph unavailable</span>
           )}
-          <span className="status-pill">
-            {painting.status === "reserved"
-              ? "Reserved"
-              : painting.status === "sold"
-                ? "Sold"
-                : "Available"}
-          </span>
         </div>
         <div className="painting-card__content">
           <h2>{painting.title}</h2>
-          <strong>
-            {formatMoney(painting.priceCents, painting.currency)}{" "}
-            <small>{painting.currency}</small>
-          </strong>
+          <div className="painting-card__price">
+            <strong>
+              {formatMoney(painting.priceCents, painting.currency)}{" "}
+              <small>{painting.currency}</small>
+            </strong>
+            <span className="status-pill" data-state={painting.status}>
+              {painting.status === "reserved"
+                ? "Reserved"
+                : painting.status === "sold"
+                  ? "Sold"
+                  : "Available"}
+            </span>
+          </div>
         </div>
         <div className="painting-card__meta">
           <span>{paintingDimensions(painting)}</span>

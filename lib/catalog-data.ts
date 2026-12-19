@@ -166,9 +166,25 @@ async function loadPaintings(slug?: string): Promise<Painting[]> {
   const { data, error } = await query.abortSignal(AbortSignal.timeout(20_000));
 
   if (error) throw new Error(`Unable to load paintings: ${error.message}`);
-  return (data as PaintingRow[])
-    .map(mapPainting)
-    .filter((item) => item.media.length);
+  return (data as PaintingRow[]).map(mapPainting).filter((item) => {
+    if (!item.media.length) return false;
+    if (
+      !item.slug.startsWith("private-review-") &&
+      item.category !== "Pre-launch verification"
+    )
+      return true;
+    // Fixtures are never part of the collection or sitemap. Only the allowlisted
+    // detail URLs can open, and only in the password-protected test deployment.
+    return Boolean(
+      slug &&
+        process.env.PREVIEW_GATE_ENABLED === "true" &&
+        process.env.PAYMENT_MODE === "test" &&
+        process.env.ENABLE_TEST_CHECKOUT === "true" &&
+        process.env.PRELAUNCH_TEST_PAINTING_IDS?.split(",").some(
+          (id) => id.trim() === item.id,
+        ),
+    );
+  });
 }
 
 export const getPaintings = cache(() => loadPaintings());
@@ -177,10 +193,3 @@ export const getPaintingBySlug = cache(async (slug: string) => {
   const paintings = await loadPaintings(slug);
   return paintings.find((painting) => painting.slug === slug) ?? null;
 });
-
-export async function getFeaturedPainting() {
-  const paintings = await getPaintings();
-  return (
-    paintings.find((painting) => painting.featured) ?? paintings[0] ?? null
-  );
-}
