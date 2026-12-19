@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdminAal2 } from "@/lib/auth/authorization";
 import { formatMoney } from "@/lib/catalog";
 import { formatMelbourneDate } from "@/lib/date-time";
-import { formatDisplayValue } from "@/lib/presentation";
+import { fulfillmentLabel, formatDisplayValue } from "@/lib/presentation";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const PAGE_SIZE = 25;
@@ -32,7 +32,7 @@ export default async function Page({
   let query = supabase
     .from("orders")
     .select(
-      "order_reference, created_at, customer_first_name, customer_last_name, customer_email, total_cents, currency, payment_status, fulfillment_status, order_status, order_type, commission_eta, is_demo, order_items(title)",
+      "order_reference, created_at, customer_first_name, customer_last_name, customer_email, total_cents, currency, payment_status, delivery_method, fulfillment_status, order_status, order_type, commission_eta, is_demo, order_items(title)",
       { count: "exact" },
     );
   if (search)
@@ -127,7 +127,12 @@ export default async function Page({
               <strong>{formatMoney(order.total_cents, order.currency)}</strong>
               <span>
                 <small>{formatDisplayValue(order.payment_status)}</small>
-                <small>{formatDisplayValue(order.fulfillment_status)}</small>
+                <small>
+                  {fulfillmentLabel(
+                    order.fulfillment_status,
+                    order.delivery_method,
+                  )}
+                </small>
               </span>
             </Link>
           );

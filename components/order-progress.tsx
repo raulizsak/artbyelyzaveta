@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   Check,
   ClockAlert,
@@ -11,6 +10,7 @@ import { formatMelbourneDate } from "@/lib/date-time";
 
 type OrderProgressProps = {
   reference: string;
+  collection: boolean;
   fulfillmentStatus: string;
   orderStatus: string;
   deliveredAt: string | null;
@@ -22,7 +22,7 @@ type OrderProgressProps = {
   invoiceAvailable: boolean;
 };
 
-const stages = [
+const deliveryStages = [
   { key: "placed", label: "Order placed", icon: PackageCheck },
   { key: "preparing", label: "Preparing", icon: Palette },
   { key: "shipped", label: "Shipped", icon: Truck },
@@ -39,8 +39,16 @@ const stageIndex: Record<string, number> = {
 const date = (value: string) => formatMelbourneDate(value, "long");
 
 export function OrderProgress(props: OrderProgressProps) {
+  const stages = props.collection
+    ? [
+        ...deliveryStages.slice(0, 2),
+        { key: "ready", label: "Ready for collection", icon: PackageCheck },
+        { key: "delivered", label: "Collected", icon: Check },
+      ]
+    : deliveryStages;
   const current = stageIndex[props.fulfillmentStatus] ?? 0;
-  const cancelled = props.orderStatus === "cancelled";
+  const refunded = props.orderStatus === "refunded";
+  const cancelled = props.orderStatus === "cancelled" || refunded;
   const delayed = props.orderStatus === "delayed";
   return (
     <section className="order-progress" aria-labelledby="order-progress-title">
@@ -48,21 +56,25 @@ export function OrderProgress(props: OrderProgressProps) {
         <div>
           <p className="eyebrow">Live order status</p>
           <h2 id="order-progress-title">
-            {cancelled
-              ? "This order was cancelled"
-              : delayed
-                ? "Your artwork is delayed"
-                : (stages[current]?.label ?? "Order placed")}
+            {refunded
+              ? "This order was refunded"
+              : cancelled
+                ? "This order was cancelled"
+                : delayed
+                  ? "Your artwork is delayed"
+                  : (stages[current]?.label ?? "Order placed")}
           </h2>
         </div>
         <span
           className={`order-status-pill order-status-pill--${cancelled ? "cancelled" : delayed ? "delayed" : "active"}`}
         >
-          {cancelled
-            ? "Cancelled"
-            : delayed
-              ? "Delayed"
-              : stages[current]?.label}
+          {refunded
+            ? "Refunded"
+            : cancelled
+              ? "Cancelled"
+              : delayed
+                ? "Delayed"
+                : stages[current]?.label}
         </span>
       </div>
       {delayed || cancelled ? (
@@ -71,12 +83,20 @@ export function OrderProgress(props: OrderProgressProps) {
         >
           <ClockAlert aria-hidden="true" />
           <div>
-            <strong>{cancelled ? "Order cancelled" : "A studio update"}</strong>
+            <strong>
+              {refunded
+                ? "Payment refunded"
+                : cancelled
+                  ? "Order cancelled"
+                  : "A studio update"}
+            </strong>
             <p>
-              {props.customerMessage ||
-                (cancelled
-                  ? "This order will not proceed."
-                  : "Elyzaveta will share a revised timeframe as soon as possible.")}
+              {refunded
+                ? "Your refund has been processed."
+                : props.customerMessage ||
+                  (cancelled
+                    ? "This order will not proceed."
+                    : "Elyzaveta will share a revised timeframe as soon as possible.")}
             </p>
             {!cancelled && (props.expectedDispatch || props.commissionEta) ? (
               <small>
@@ -115,7 +135,7 @@ export function OrderProgress(props: OrderProgressProps) {
         })}
       </ol>
       <div className="order-progress__actions">
-        {props.trackingUrl ? (
+        {!cancelled && !props.collection && props.trackingUrl ? (
           <a
             className="primary-action"
             href={props.trackingUrl}
@@ -126,12 +146,12 @@ export function OrderProgress(props: OrderProgressProps) {
           </a>
         ) : null}
         {props.invoiceAvailable ? (
-          <Link
+          <a
             className="secondary-action"
             href={`/api/orders/${encodeURIComponent(props.reference)}/invoice`}
           >
-            <FileText aria-hidden="true" size={17} /> View invoice
-          </Link>
+            <FileText aria-hidden="true" size={17} /> View invoice PDF
+          </a>
         ) : null}
       </div>
     </section>

@@ -278,11 +278,14 @@ test("real local admin creates, uploads, reorders, publishes, edits and archives
   ).toBe(503);
   await page.goto(`/admin/paintings/${id}`);
   await page
-    .getByLabel("Painting title", { exact: true })
+    .getByRole("textbox", { name: "Painting title", exact: true })
     .fill(`${title} Edited`);
-  await page.getByLabel("Price (AUD)", { exact: true }).fill("900.50");
   await page
-    .locator('input[type="file"]')
+    .getByLabel("Price (AUD)", { exact: true })
+    .filter({ visible: true })
+    .fill("900.50");
+  await page
+    .locator('.painting-editor__form:visible input[type="file"]')
     .setInputFiles(
       resolve("public/optimized/artwork/cows-at-dusk-modern-room-main.webp"),
     );
@@ -345,6 +348,8 @@ test("real local admin creates, uploads, reorders, publishes, edits and archives
     "/admin",
     "/admin/paintings",
     "/admin/orders",
+    "/admin/notifications",
+    "/admin/notifications?view=history",
     "/admin/orders/ABE-2026-A1B2C3D4E5",
     "/admin/discounts",
     "/admin/discounts/new",
@@ -368,74 +373,260 @@ test("real local admin creates, uploads, reorders, publishes, edits and archives
   expect((await page.request.get("/api/health")).status()).toBe(200);
 });
 
-test("separate concurrent database transactions permit exactly one buyer", async () => {
-  const id = randomUUID();
-  paintings.push(id);
-  expect(
-    (
-      await admin.from("paintings").insert({
-        id,
-        slug: `local-qa-${id}`,
-        title: "Isolated concurrency fixture",
-        price_cents: 50000,
-        shipping_cents: 2500,
-        currency: "AUD",
-        status: "available",
-        published_at: new Date().toISOString(),
-      })
-    ).error,
-  ).toBeNull();
-  const attempts = await Promise.all(
-    [0, 1].map((buyer) =>
-      admin.rpc("create_commerce_checkout", {
-        p_painting_ids: [id],
-        p_customer_user_id: null,
-        p_customer_email: `concurrency-${buyer}@example.test`,
-        p_customer_first_name: "Local",
-        p_customer_last_name: "QA",
-        p_customer_phone: null,
-        p_shipping_address: {},
-        p_delivery_method: "collection",
-        p_delivery_notes: null,
-        p_discount_codes: [],
-        p_reservation_minutes: 30,
-      }),
-    ),
-  );
-  expect(attempts.filter((result) => result.error === null)).toHaveLength(1);
-  expect(attempts.filter((result) => result.error !== null)).toHaveLength(1);
-  const winner = attempts.find((result) => result.error === null)!.data[0];
-  orders.push(winner.order_id);
-  expect(winner.shipping_cents).toBe(0);
-  const event = `evt_local_qa_${randomUUID()}`;
-  events.push(event);
-  const payment = await admin.rpc("process_commerce_stripe_event", {
-    p_event_id: event,
-    p_event_type: "checkout.session.completed",
-    p_mode: "test",
-    p_data: {
-      order_id: winner.order_id,
-      payment_status: "paid",
-      amount_total: 50000,
-      amount_shipping: 0,
-      amount_discount: 0,
-      currency: "aud",
-    },
+for (const method of ["collection", "shipping"] as const) {
+  test(`one concurrent buyer and ordered fulfilment for ${method}`, async ({
+    page,
+    context,
+  }) => {
+    const shipping = method === "shipping" ? 2500 : 0;
+    const id = randomUUID();
+    paintings.push(id);
+    expect(
+      (
+        await admin.from("paintings").insert({
+          id,
+          slug: `local-qa-${id}`,
+          title: "Isolated concurrency fixture",
+          price_cents: 50000,
+          shipping_cents: 2500,
+          currency: "AUD",
+          status: "available",
+          published_at: new Date().toISOString(),
+        })
+      ).error,
+    ).toBeNull();
+    const attempts = await Promise.all(
+      [0, 1].map((buyer) =>
+        admin.rpc("create_commerce_checkout", {
+          p_painting_ids: [id],
+          p_customer_user_id: null,
+          p_customer_email: `concurrency-${buyer}@example.test`,
+          p_customer_first_name: "Local",
+          p_customer_last_name: "QA",
+          p_customer_phone: null,
+          p_shipping_address:
+            method === "shipping"
+              ? {
+                  line1: "1 Gallery Lane",
+                  suburb: "Melbourne",
+                  state: "VIC",
+                  postcode: "3000",
+                  country: "AU",
+                }
+              : {},
+          p_delivery_method: method,
+          p_delivery_notes: null,
+          p_discount_codes: [],
+          p_reservation_minutes: 30,
+        }),
+      ),
+    );
+    expect(attempts.filter((result) => result.error === null)).toHaveLength(1);
+    expect(attempts.filter((result) => result.error !== null)).toHaveLength(1);
+    const winner = attempts.find((result) => result.error === null)!.data[0];
+    orders.push(winner.order_id);
+    expect(winner.shipping_cents).toBe(shipping);
+    const event = `evt_local_qa_${randomUUID()}`;
+    events.push(event);
+    const payment = await admin.rpc("process_commerce_stripe_event", {
+      p_event_id: event,
+      p_event_type: "checkout.session.completed",
+      p_mode: "test",
+      p_data: {
+        order_id: winner.order_id,
+        payment_status: "paid",
+        amount_total: 50000 + shipping,
+        amount_shipping: shipping,
+        amount_discount: 0,
+        currency: "aud",
+      },
+    });
+    expect(payment.error).toBeNull();
+    expect(payment.data.status).toBe("processed");
+    expect(
+      (await admin.from("paintings").select("status").eq("id", id).single())
+        .data!.status,
+    ).toBe("sold");
+    expect(
+      (
+        await admin
+          .from("email_outbox")
+          .select("id", { count: "exact" })
+          .eq("order_id", winner.order_id)
+      ).count,
+    ).toBe(2);
+    await identity(context, "admin", true);
+    const url = "/admin/orders/" + winner.order_reference;
+    await page.goto(url);
+    const stage = page.getByRole("combobox", {
+      name: "Fulfillment",
+      exact: true,
+    });
+    await expect(stage).toHaveValue("unfulfilled");
+    await expect(stage.locator('option[value="delivered"]')).toHaveJSProperty(
+      "disabled",
+      true,
+    );
+    await expect(
+      page.getByLabel("Tracking number", { exact: true }),
+    ).toHaveCount(method === "shipping" ? 1 : 0);
+    for (const next of ["preparing", "shipped", "delivered"]) {
+      await stage.selectOption(next);
+      const saved = page.waitForResponse(
+        (r) =>
+          r.request().method() === "PATCH" && r.url().endsWith(winner.order_id),
+      );
+      await page
+        .getByRole("button", { name: "Save update", exact: true })
+        .click();
+      expect((await saved).status()).toBe(200);
+      await page.reload();
+      await expect(stage).toHaveValue(next);
+    }
+    const order = await admin
+      .from("orders")
+      .select(
+        "order_status,fulfillment_status,tracking_provider,tracking_number,next_tracking_check_at",
+      )
+      .eq("id", winner.order_id)
+      .single();
+    expect(order.data).toMatchObject({
+      order_status: "completed",
+      fulfillment_status: "delivered",
+      tracking_provider: null,
+      tracking_number: null,
+      next_tracking_check_at: null,
+    });
+    if (method === "collection") {
+      await expect(
+        page
+          .getByText("Your artwork has been collected.", { exact: true })
+          .filter({ visible: true }),
+      ).toHaveCount(1);
+      await expect(
+        page.getByRole("heading", { name: "Tracking", exact: true }),
+      ).toHaveCount(0);
+    }
+    const notifications = await admin
+      .from("email_outbox")
+      .select("template")
+      .eq("order_id", winner.order_id);
+    expect(notifications.data?.map((r) => r.template).sort()).toEqual([
+      "admin_new_order",
+      "delivered",
+      "order_confirmation",
+      "order_update",
+      "shipment",
+    ]);
+    const buyer = await identity(context, "customer", false);
+    const buyerId = (await buyer.auth.getUser()).data.user!.id;
+    const link = await admin
+      .from("orders")
+      .update({ customer_user_id: buyerId })
+      .eq("id", winner.order_id);
+    expect(link.error).toBeNull();
+    await page.goto("/account/orders/" + winner.order_reference);
+    await expect(page.locator("#order-progress-title:visible")).toHaveText(
+      method === "collection" ? "Collected" : "Delivered",
+    );
+    await page.goto("/account/orders");
+    await expect(
+      page
+        .getByText(winner.order_reference, { exact: false })
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
   });
-  expect(payment.error).toBeNull();
-  expect(payment.data.status).toBe("processed");
-  expect(
-    (await admin.from("paintings").select("status").eq("id", id).single()).data!
-      .status,
-  ).toBe("sold");
-  expect(
-    (
-      await admin
-        .from("email_outbox")
-        .select("id", { count: "exact" })
-        .eq("order_id", winner.order_id)
-    ).count,
-  ).toBe(2);
+}
+
+test("customer confirms signup, recovers a password and signs in again", async ({
+  page,
+}) => {
+  const email = "local-qa-" + randomUUID() + "@example.test";
+  const password = "Local1-" + randomUUID();
+  const replacement = "New2-" + randomUUID();
+  const inbox = "http://127.0.0.1:55434/api/v1";
+  async function followMail(type: string) {
+    let link = "";
+    await expect
+      .poll(
+        async () => {
+          const result = await (
+            await fetch(
+              inbox + "/search?query=" + encodeURIComponent("to:" + email),
+            )
+          ).json();
+          for (const { ID } of result.messages) {
+            const message = await (
+              await fetch(inbox + "/message/" + ID)
+            ).json();
+            const match = String(message.HTML).match(
+              /href="([^"]*verify[^"]+)"/,
+            );
+            if (!match) continue;
+            const url = new URL(match[1].replaceAll("&amp;", "&"));
+            if (
+              url.origin === config.API_URL &&
+              url.searchParams.get("type") === type
+            ) {
+              link = url.href;
+              return true;
+            }
+          }
+          return false;
+        },
+        { timeout: 12000 },
+      )
+      .toBe(true);
+    await page.goto(link);
+  }
+  await page.goto("/signup");
+  await page.getByLabel("First name").fill("Local");
+  await page.getByLabel("Last name").fill("Collector");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  const signup = page.waitForResponse(
+    (r) =>
+      r.url().startsWith(config.API_URL + "/auth/v1/signup") &&
+      r.request().method() === "POST",
+  );
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+  await expect(page.getByText("One more step")).toBeVisible();
+  const created = await (await signup).json();
+  expect(created.email).toBe(email);
+  users.push(created.id);
+  await followMail("signup");
+  await expect(page).toHaveURL(/\/account$/);
+  await page
+    .getByRole("button", { name: "Sign out", exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL("http://127.0.0.1:3000/");
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByText("One more step")).toBeVisible();
+  await followMail("recovery");
+  await expect(page).toHaveURL(/\/reset-password$/);
+  await page.getByLabel("New password", { exact: true }).fill(replacement);
+  await page.getByLabel("Confirm password").fill(replacement);
+  await page
+    .getByRole("button", { name: "Update password", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/account\/security$/);
+  await page
+    .getByRole("button", { name: "Sign out", exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL("http://127.0.0.1:3000/");
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(replacement);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/account$/);
 });
 
 test("anonymous visitors, customers and AAL1 admins cannot use protected actions", async ({

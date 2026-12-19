@@ -7,8 +7,14 @@ import { formatMoney } from "@/lib/catalog";
 import { requireAccount } from "@/lib/auth/authorization";
 import { formatMelbourneDate, formatMelbourneDateTime } from "@/lib/date-time";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { publicArtworkUrl } from "@/lib/media-url";
-import { formatDisplayValue, formatTrackingStatus } from "@/lib/presentation";
+import {
+  fulfillmentLabel,
+  orderEventLabel,
+  formatDisplayValue,
+  formatTrackingStatus,
+} from "@/lib/presentation";
 
 export default async function Page({
   params,
@@ -18,14 +24,33 @@ export default async function Page({
   const user = await requireAccount("/account/orders");
   const reference = (await params).reference;
   const supabase = await createClient();
-  const { data: order } = await supabase
+  const { data: owned, error } = await supabase
     .from("orders")
     .select(
-      "id, order_reference, created_at, delivered_at, cancelled_at, total_cents, currency, payment_status, fulfillment_status, order_status, shipping_address, delivery_method, tracking_carrier, tracking_number, tracking_url, tracking_status, latest_tracking_event, last_tracking_check_at, commission_eta, commission_stage, expected_dispatch, customer_status_message, order_items(title, image_path, dimensions, medium), order_events(event_type, customer_safe_description, created_at), invoices(id, invoice_reference)",
+      "id, order_type, order_reference, created_at, delivered_at, cancelled_at, total_cents, currency, payment_status, fulfillment_status, order_status, shipping_address, delivery_method, tracking_carrier, tracking_number, tracking_url, tracking_status, latest_tracking_event, last_tracking_check_at, commission_eta, customer_status_message, order_items(title, image_path, dimensions, medium), order_events(event_type, customer_safe_description, created_at), invoices(id, invoice_reference)",
     )
     .eq("order_reference", reference)
+    .eq("customer_user_id", user.id)
     .maybeSingle();
-  if (!order) notFound();
+  if (error) throw new Error("Order details could not be loaded.");
+  if (!owned) notFound();
+  // Only these two commission fields are outside the customer SELECT grant.
+  const commission =
+    owned.order_type === "commission"
+      ? await createAdminClient()
+          .from("orders")
+          .select("commission_stage, expected_dispatch")
+          .eq("customer_user_id", user.id)
+          .eq("id", owned.id)
+          .maybeSingle()
+      : null;
+  if (commission?.error)
+    throw new Error("Commission progress could not be loaded.");
+  const order = {
+    ...owned,
+    commission_stage: commission?.data?.commission_stage ?? null,
+    expected_dispatch: commission?.data?.expected_dispatch ?? null,
+  };
   const items = order.order_items as unknown as {
     title: string;
     image_path: string | null;
@@ -62,10 +87,13 @@ export default async function Page({
       <h1>{order.order_reference}</h1>
       <div className="status-row order-summary-statuses">
         <span>{formatDisplayValue(order.payment_status)}</span>
-        <span>{formatDisplayValue(order.fulfillment_status)}</span>
+        <span>
+          {fulfillmentLabel(order.fulfillment_status, order.delivery_method)}
+        </span>
         <span>{formatDisplayValue(order.order_status)}</span>
       </div>
       <OrderProgress
+        collection={order.delivery_method === "collection"}
         commissionEta={order.commission_eta}
         customerMessage={order.customer_status_message}
         deliveredAt={order.delivered_at}
@@ -178,7 +206,12 @@ export default async function Page({
             <li key={`${event.created_at}-${event.event_type}`}>
               <span />
               <div>
-                <strong>{event.customer_safe_description}</strong>
+                <strong>
+                  {orderEventLabel(
+                    event.customer_safe_description,
+                    order.delivery_method,
+                  )}
+                </strong>
                 <small>{formatMelbourneDateTime(event.created_at)}</small>
               </div>
             </li>

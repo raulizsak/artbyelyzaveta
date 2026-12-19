@@ -2,18 +2,20 @@ import Link from "next/link";
 import { formatMoney } from "@/lib/catalog";
 import { requireAccount } from "@/lib/auth/authorization";
 import { formatMelbourneDate } from "@/lib/date-time";
-import { formatDisplayValue } from "@/lib/presentation";
+import { fulfillmentLabel, formatDisplayValue } from "@/lib/presentation";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function Page() {
-  await requireAccount("/account/orders");
-  const { data: orders } = await (await createClient())
+  const user = await requireAccount("/account/orders");
+  const { data: orders, error } = await (await createClient())
     .from("orders")
     .select(
-      "order_reference, created_at, total_cents, currency, payment_status, fulfillment_status, commission_eta, tracking_url, order_items(title)",
+      "order_reference, created_at, total_cents, currency, payment_status, delivery_method, fulfillment_status, commission_eta, tracking_url, order_items(title)",
     )
+    .eq("customer_user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(24);
+  if (error) throw new Error("Order history could not be loaded.");
   return (
     <section className="account-panel">
       <p className="eyebrow">Orders</p>
@@ -36,7 +38,10 @@ export default async function Page() {
                   <strong>{items[0]?.title ?? "Artwork"}</strong>
                   <small>
                     {formatDisplayValue(order.payment_status)} ·{" "}
-                    {formatDisplayValue(order.fulfillment_status)}
+                    {fulfillmentLabel(
+                      order.fulfillment_status,
+                      order.delivery_method,
+                    )}
                   </small>
                 </span>
                 <strong>

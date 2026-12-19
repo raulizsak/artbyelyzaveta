@@ -115,6 +115,26 @@ export async function POST(request: Request) {
         { status: 400 },
       );
 
+    if (paymentMode === "live") {
+      const check = await admin
+        .from("paintings")
+        .select("slug,category")
+        .in("id", input.paintingIds);
+      if (
+        check.error ||
+        check.data.length !== input.paintingIds.length ||
+        check.data.some(
+          (p) =>
+            p.slug.startsWith("private-review-") ||
+            p.category === "Pre-launch verification",
+        )
+      ) {
+        return NextResponse.json(
+          { error: "This artwork is not available for purchase." },
+          { status: 409 },
+        );
+      }
+    }
     const { mode, stripe } = getCheckoutStripe();
     let prices: Awaited<ReturnType<typeof getCheckoutPriceIds>>;
     try {

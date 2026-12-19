@@ -28,6 +28,32 @@ const order = {
 };
 
 describe("order email templates", () => {
+  it.each([
+    ["shipment", "shipped", "ready for collection"],
+    ["delivered", "delivered", "been collected"],
+  ])("uses pickup language throughout %s", (template, stage, expected) => {
+    const message = renderOrderEmail({
+      template,
+      order: {
+        ...order,
+        delivery_method: "collection",
+        fulfillment_status: stage,
+        tracking_number: "ABC123",
+        tracking_url: "https://auspost.com.au/ABC123",
+        shipping_cents: 0,
+      },
+      items: [{ title: "River" }, { title: "Orchard" }],
+      payload: { guest_token: "safe-test" },
+      siteUrl: "https://artbyelyzaveta.shop",
+    });
+    expect(message.subject).toContain(expected);
+    expect(message.text).toContain("River, Orchard");
+    expect(message.text).toContain("Shipping: $0.00");
+    expect(message.html + message.text).not.toMatch(
+      /ABC123|has shipped|been delivered|track your artwork/i,
+    );
+    expect(message.html).toContain("mail-title");
+  });
   it("gives a demo customer a private order link and no-charge wording", () => {
     const message = renderOrderEmail({
       template: "order_confirmation",

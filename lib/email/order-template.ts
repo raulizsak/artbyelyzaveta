@@ -1,6 +1,6 @@
 import { publicArtworkUrl } from "../media-url";
 import { formatMelbourneDate } from "../date-time";
-import { formatDisplayValue } from "../presentation";
+import { formatDisplayValue, fulfillmentLabel } from "../presentation";
 
 type OrderRecord = Record<string, unknown>;
 
@@ -192,12 +192,22 @@ function summaryRows(
         ? "Demo order · no payment taken"
         : humanize(order.payment_status),
     ],
-    ["Fulfillment", humanize(order.fulfillment_status)],
+    [
+      "Fulfillment",
+      fulfillmentLabel(order.fulfillment_status, order.delivery_method),
+    ],
   ];
-  if (variant === "shipped" && order.tracking_number)
+  if (
+    variant === "shipped" &&
+    order.delivery_method !== "collection" &&
+    order.tracking_number
+  )
     rows.push(["Tracking number", value(order.tracking_number)]);
   if (variant === "delivered" && order.delivered_at)
-    rows.push(["Delivered on", formatDate(order.delivered_at)]);
+    rows.push([
+      order.delivery_method === "collection" ? "Collected on" : "Delivered on",
+      formatDate(order.delivered_at),
+    ]);
   if (
     variant === "delayed" &&
     (order.expected_dispatch || order.commission_eta)
@@ -225,8 +235,14 @@ export function renderOrderEmail({
   siteUrl: string;
 }) {
   const reference = value(order.order_reference);
-  const artwork = value(items[0]?.title, "Original artwork");
-  const dimensions = value(items[0]?.dimensions, "Not specified");
+  const artwork =
+    items
+      .map((item) => value(item.title))
+      .filter(Boolean)
+      .join(", ") || "Original artwork";
+  const dimensions = items
+    .map((item) => value(item.dimensions, "Not specified"))
+    .join(" · ");
   const productImage = publicArtworkUrl(items[0]?.image_path, siteUrl);
   const isDemo = order.is_demo === true;
   const guestToken = value(payload.guest_token);
@@ -274,7 +290,10 @@ export function renderOrderEmail({
       ["Address", addressText || "Collection / manual arrangement"],
       ["Notes", value(order.delivery_notes, "None")],
       ["Payment", humanize(order.payment_status)],
-      ["Fulfillment", humanize(order.fulfillment_status)],
+      [
+        "Fulfillment",
+        fulfillmentLabel(order.fulfillment_status, order.delivery_method),
+      ],
     ];
     const rows = details
       .map(
@@ -284,34 +303,54 @@ export function renderOrderEmail({
       .join("");
     return {
       subject: `${title} ${reference} — ${artwork}`,
-      html: `<!doctype html><html><body style="margin:0;background:#f3eee3;color:#23261f;font-family:Arial,sans-serif"><div style="max-width:680px;margin:auto;padding:30px 16px"><div style="background:#fffdf8;border:1px solid #d9ceb8;border-radius:14px;padding:38px"><img src="${escapeHtml(`${siteUrl}/brand-stripe-logo.png`)}" alt="Art by Elyzaveta" width="224" style="display:block;width:224px;max-width:72%;height:auto;margin:0 auto 28px"><p style="letter-spacing:.2em;font-size:11px;color:#5f6548;text-align:center">ART BY ELYZAVETA · ADMIN</p><h1 style="font-family:Georgia,serif;font-size:40px;font-weight:400;text-align:center">${escapeHtml(title)}</h1>${productImage ? `<img src="${escapeHtml(productImage)}" alt="${escapeHtml(artwork)}" width="604" style="display:block;width:100%;height:230px;object-fit:cover;border:1px solid #ded8cb">` : ""}${isDemo ? '<p style="padding:13px;background:#f7f3eb;border-left:3px solid #b69a64"><strong>DEMO:</strong> No payment was taken and Stripe was not contacted.</p>' : ""}<table style="border-collapse:collapse;width:100%;margin-top:22px;border:1px solid #ded8cb">${rows}</table><p style="text-align:center;margin-top:28px"><a href="${escapeHtml(adminUrl)}" style="display:inline-block;background:#5f6548;color:white;padding:13px 22px;text-decoration:none;border-radius:4px">Open order in admin</a></p><p style="font-size:12px;color:#6d6b61;text-align:center">Admin access requires password and current TOTP verification.</p></div></div></body></html>`,
+      html: `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>@media only screen and (max-width:600px){.mail-pad{padding:22px 16px!important}.mail-logo{width:148px!important}.mail-title{font-size:28px!important}.mail-foot{display:block!important;text-align:left!important;padding:14px 18px!important}.mail-summary{padding:12px!important}}td,th,p{overflow-wrap:anywhere}</style></head><body style="margin:0;background:#f3eee3;color:#23261f;font-family:Arial,sans-serif"><div style="max-width:680px;margin:auto;padding:30px 16px"><div class="mail-pad" style="background:#fffdf8;border:1px solid #d9ceb8;border-radius:14px;padding:38px"><img class="mail-logo" src="${escapeHtml(`${siteUrl}/brand-stripe-logo.png`)}" alt="Art by Elyzaveta" width="224" style="display:block;background-color:#fffdf8;background-image:linear-gradient(#fffdf8,#fffdf8);padding:10px;width:200px;max-width:74%;height:auto;margin:0 auto 28px"><p style="letter-spacing:.2em;font-size:11px;color:#5f6548;text-align:center">ART BY ELYZAVETA · ADMIN</p><h1 class="mail-title" style="font-family:Georgia,serif;font-size:32px;font-weight:400;text-align:center">${escapeHtml(title)}</h1>${productImage ? `<img src="${escapeHtml(productImage)}" alt="${escapeHtml(artwork)}" width="604" style="display:block;width:100%;height:230px;object-fit:contain;border:1px solid #ded8cb">` : ""}${isDemo ? '<p style="padding:13px;background:#f7f3eb;border-left:3px solid #b69a64"><strong>DEMO:</strong> No payment was taken and Stripe was not contacted.</p>' : ""}<table style="border-collapse:collapse;width:100%;margin-top:22px;border:1px solid #ded8cb">${rows}</table><p style="text-align:center;margin-top:28px"><a href="${escapeHtml(adminUrl)}" style="display:inline-block;background:#5f6548;color:white;padding:13px 22px;text-decoration:none;border-radius:4px">Open order in admin</a></p><p style="font-size:12px;color:#6d6b61;text-align:center">Admin access requires password and current TOTP verification.</p></div></div></body></html>`,
       text: `${title}\n\n${isDemo ? "DEMO: No payment was taken and Stripe was not contacted.\n\n" : ""}${details.map(([label, detail]) => `${label}: ${detail}`).join("\n")}\n\nOpen in admin: ${adminUrl}`,
     };
   }
 
   const variant = resolveVariant(template, order);
   const style =
-    order.delivery_method === "collection" &&
-    (variant === "confirmation" || variant === "preparing")
+    order.delivery_method === "collection" && variant === "shipped"
       ? {
-          ...variants[variant],
-          heading:
-            variant === "confirmation"
-              ? "Your artwork collection is confirmed"
-              : "Your artwork is being prepared for collection",
+          ...variants.shipped,
+          eyebrow: "Studio collection",
+          heading: "Your artwork is ready for collection",
           intro:
-            "Elyzaveta will contact you personally to arrange collection in Melbourne. Please wait for the collection details before visiting the studio.",
+            "Please confirm your pickup time with Elyzaveta before visiting the Melbourne studio.",
         }
-      : variants[variant];
+      : order.delivery_method === "collection" && variant === "delivered"
+        ? {
+            ...variants.delivered,
+            eyebrow: "Studio collection",
+            heading: "Your artwork has been collected",
+            intro:
+              "Thank you for visiting the studio. We hope you enjoy your new painting.",
+          }
+        : order.delivery_method === "collection" &&
+            (variant === "confirmation" || variant === "preparing")
+          ? {
+              ...variants[variant],
+              heading:
+                variant === "confirmation"
+                  ? "Your artwork collection is confirmed"
+                  : "Your artwork is being prepared for collection",
+              intro:
+                "Elyzaveta will contact you personally to arrange collection in Melbourne. Please wait for the collection details before visiting the studio.",
+            }
+          : variants[variant];
   const actionUrl = variant === "invoice" ? invoiceUrl : orderUrl;
   const actionLabel =
     variant === "invoice"
       ? "View invoice"
-      : variant === "shipped" && order.tracking_url
+      : variant === "shipped" &&
+          order.delivery_method !== "collection" &&
+          order.tracking_url
         ? "Track your artwork"
         : "View your order";
   const primaryAction =
-    variant === "shipped" && order.tracking_url
+    variant === "shipped" &&
+    order.delivery_method !== "collection" &&
+    order.tracking_url
       ? value(order.tracking_url)
       : actionUrl;
   const customerMessage = value(order.customer_status_message);
@@ -324,7 +363,7 @@ export function renderOrderEmail({
   const subject = `${style.heading} — ${reference}`;
   return {
     subject,
-    html: `<!doctype html><html><body style="margin:0;background:#f3eee3;color:#23261f;font-family:Arial,sans-serif"><div style="max-width:700px;margin:auto;padding:28px 14px"><div style="background:#fffdf8;border:1px solid #ded8cb;box-shadow:0 12px 35px rgba(35,38,31,.08)"><div style="padding:34px 38px 20px"><table role="presentation" style="width:100%"><tr><td><img src="${escapeHtml(`${siteUrl}/brand-stripe-logo.png`)}" alt="Art by Elyzaveta" width="220" style="display:block;max-width:220px;height:auto"></td><td style="text-align:right"><span style="display:inline-block;width:46px;height:46px;border-radius:50%;background:${style.accent};color:white;line-height:46px;text-align:center;font-family:Georgia,serif;font-size:23px">${escapeHtml(style.symbol)}</span></td></tr></table><p style="letter-spacing:.2em;font-size:10px;color:${style.accent};margin-top:32px;text-transform:uppercase">${escapeHtml(style.eyebrow)}</p><h1 style="font-family:Georgia,serif;font-size:43px;line-height:1.05;font-weight:400;margin:8px 0 22px;max-width:560px">${escapeHtml(style.heading)}</h1><div style="width:70px;height:1px;background:#b69a64;margin-bottom:24px"></div><p style="line-height:1.7;margin:0 0 20px">Hello ${escapeHtml(order.customer_first_name)},</p><p style="line-height:1.7;margin:0 0 22px">${escapeHtml(style.intro)}</p></div>${productImage ? `<img src="${escapeHtml(productImage)}" alt="${escapeHtml(artwork)}" width="698" style="display:block;width:100%;height:260px;object-fit:cover;border-block:1px solid #ded8cb">` : ""}<div style="padding:26px 38px 34px"><div style="border:1px solid #ded8cb;border-radius:8px;padding:20px"><p style="margin:0 0 12px"><strong>Order ${escapeHtml(reference)}</strong></p><table style="border-collapse:collapse;width:100%">${rows}</table>${isDemo ? '<p style="background:#f7f3eb;border-left:3px solid #b69a64;padding:11px 13px;font-size:12px;margin:14px 0 0"><strong>Private preview:</strong> this was a demo order. No card was charged and no payment was taken.</p>' : ""}</div>${customerMessage ? `<div style="margin-top:20px;padding:16px 18px;background:#f7f3eb;border-left:3px solid ${style.accent}"><strong>Update from the studio</strong><p style="line-height:1.6;margin:7px 0 0">${escapeHtml(customerMessage)}</p></div>` : ""}<p style="text-align:center;margin:26px 0 4px"><a href="${escapeHtml(primaryAction)}" style="display:inline-block;background:${style.accent};color:white;padding:14px 24px;text-decoration:none;border-radius:4px">${escapeHtml(actionLabel)} &nbsp;→</a></p></div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f7f3eb;border-top:1px solid #ded8cb"><tr><td style="padding:22px 10px 22px 38px"><p style="font-family:Georgia,serif;color:#5f6548;margin:0;font-size:17px">Thank you for supporting original art.</p><p style="color:#6d6b61;font-size:12px;margin:7px 0 0">Every painting is created with care in Melbourne and meant to be cherished.</p></td><td align="right" style="padding:18px 38px 18px 10px"><img src="${escapeHtml(`${siteUrl}/elyzaveta-signature.png`)}" alt="Elyzaveta" width="160" style="display:inline-block;width:160px;max-width:100%;height:auto"></td></tr></table></div></div></body></html>`,
+    html: `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>@media only screen and (max-width:600px){.mail-pad{padding:22px 16px!important}.mail-logo{width:148px!important}.mail-title{font-size:28px!important}.mail-foot{display:block!important;text-align:left!important;padding:14px 18px!important}.mail-summary{padding:12px!important}}td,th,p{overflow-wrap:anywhere}</style></head><body style="margin:0;background:#f3eee3;color:#23261f;font-family:Arial,sans-serif"><div style="max-width:700px;margin:auto;padding:28px 14px"><div style="background:#fffdf8;border:1px solid #ded8cb;box-shadow:0 12px 35px rgba(35,38,31,.08)"><div class="mail-pad" style="padding:34px 38px 20px"><table role="presentation" style="width:100%"><tr><td><img class="mail-logo" src="${escapeHtml(`${siteUrl}/brand-stripe-logo.png`)}" alt="Art by Elyzaveta" width="220" style="display:block;background-color:#fffdf8;background-image:linear-gradient(#fffdf8,#fffdf8);padding:8px;width:190px;max-width:90%;height:auto"></td><td style="text-align:right"><span style="display:inline-block;width:46px;height:46px;border-radius:50%;background:${style.accent};color:white;line-height:46px;text-align:center;font-family:Georgia,serif;font-size:23px">${escapeHtml(style.symbol)}</span></td></tr></table><p style="letter-spacing:.2em;font-size:10px;color:${style.accent};margin-top:32px;text-transform:uppercase">${escapeHtml(style.eyebrow)}</p><h1 class="mail-title" style="font-family:Georgia,serif;font-size:35px;line-height:1.14;font-weight:400;margin:8px 0 22px;max-width:560px">${escapeHtml(style.heading)}</h1><div style="width:70px;height:1px;background:#b69a64;margin-bottom:24px"></div><p style="line-height:1.7;margin:0 0 20px">Hello ${escapeHtml(order.customer_first_name)},</p><p style="line-height:1.7;margin:0 0 22px">${escapeHtml(style.intro)}</p></div>${productImage ? `<img src="${escapeHtml(productImage)}" alt="${escapeHtml(artwork)}" width="698" style="display:block;width:100%;height:260px;object-fit:contain;border-block:1px solid #ded8cb">` : ""}<div class="mail-pad" style="padding:26px 38px 34px"><div class="mail-summary" style="border:1px solid #ded8cb;border-radius:8px;padding:20px"><p style="margin:0 0 12px"><strong>Order ${escapeHtml(reference)}</strong></p><table style="border-collapse:collapse;width:100%">${rows}</table>${isDemo ? '<p style="background:#f7f3eb;border-left:3px solid #b69a64;padding:11px 13px;font-size:12px;margin:14px 0 0"><strong>Private preview:</strong> this was a demo order. No card was charged and no payment was taken.</p>' : ""}</div>${customerMessage ? `<div style="margin-top:20px;padding:16px 18px;background:#f7f3eb;border-left:3px solid ${style.accent}"><strong>Update from the studio</strong><p style="line-height:1.6;margin:7px 0 0">${escapeHtml(customerMessage)}</p></div>` : ""}<p style="text-align:center;margin:26px 0 4px"><a href="${escapeHtml(primaryAction)}" style="display:inline-block;background:${style.accent};color:white;padding:14px 24px;text-decoration:none;border-radius:4px">${escapeHtml(actionLabel)} &nbsp;→</a></p></div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f7f3eb;border-top:1px solid #ded8cb"><tr><td class="mail-foot" style="padding:22px 10px 22px 38px"><p style="font-family:Georgia,serif;color:#5f6548;margin:0;font-size:17px">Thank you for supporting original art.</p><p style="color:#6d6b61;font-size:12px;margin:7px 0 0">Every painting is created with care in Melbourne and meant to be cherished.</p></td><td class="mail-foot" align="right" style="padding:18px 38px 18px 10px"><img src="${escapeHtml(`${siteUrl}/elyzaveta-signature.png`)}" alt="Elyzaveta" width="160" style="display:inline-block;width:160px;max-width:100%;height:auto"></td></tr></table></div></div></body></html>`,
     text: `${style.heading}\n\nHello ${value(order.customer_first_name)},\n\n${style.intro}${isDemo ? "\n\nThis is a demo order. No payment was taken." : ""}\n\nOrder: ${reference}\n${summaryRows(
       order,
       artwork,

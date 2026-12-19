@@ -5,17 +5,39 @@ import { formatDisplayValue } from "@/lib/presentation";
 import { formatMelbourneDateTime } from "@/lib/date-time";
 import { NotificationReconciliation } from "@/components/notification-reconciliation";
 
-export default async function NotificationsPage() {
+export default async function NotificationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string; page?: string }>;
+}) {
   await requireAdminAal2("/admin/notifications");
+  const params = await searchParams;
+  const review = params.view !== "history";
+  const page = Math.min(
+    10000,
+    Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1),
+  );
+  const base = "/admin/notifications?view=" + (review ? "review" : "history");
   const db = await createClient();
+  const records = db
+    .from("email_outbox")
+    .select(
+      "id,source_type,template,status,recipient,attempts,last_error,provider_message_id,smtp_message_id,created_at,next_attempt_at,orders(order_reference)",
+      { count: "exact" },
+    )
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range((page - 1) * 50, page * 50 - 1);
   const [jobs, health, attention, pending] = await Promise.all([
-    db
-      .from("email_outbox")
-      .select(
-        "id,source_type,template,status,recipient,attempts,last_error,provider_message_id,smtp_message_id,created_at,next_attempt_at,orders(order_reference)",
-      )
-      .order("created_at", { ascending: false })
-      .limit(50),
+    review
+      ? records.in("status", [
+          "needs_review",
+          "dead",
+          "failed",
+          "pending",
+          "sending",
+        ])
+      : records,
     db.from("email_worker_health").select("*").eq("id", true).maybeSingle(),
     db
       .from("email_outbox")
@@ -31,7 +53,6 @@ export default async function NotificationsPage() {
   const lastRun = health.data?.completed_at;
   // This authenticated Server Component checks freshness once per request.
   const stale =
-    // eslint-disable-next-line react-hooks/purity
     !lastRun || Date.now() - new Date(lastRun).getTime() > 15 * 60 * 1000;
   return (
     <section className="account-panel">
@@ -66,9 +87,23 @@ export default async function NotificationsPage() {
           ) : null}
         </div>
       </div>
+      <nav className="button-row" aria-label="Notification lists">
+        <Link
+          className={review ? "primary-action" : "secondary-action"}
+          href="/admin/notifications"
+        >
+          Needs review and queued
+        </Link>
+        <Link
+          className={!review ? "primary-action" : "secondary-action"}
+          href="/admin/notifications?view=history"
+        >
+          Delivery history
+        </Link>
+      </nav>
       <p>
-        Latest 50 records. Message IDs can be checked against SMTP2GO activity
-        before resolving a delivery.
+        Check the message ID against SMTP2GO activity before resolving a
+        delivery.
       </p>
       <div style={{ overflowX: "auto" }}>
         <table
@@ -97,7 +132,11 @@ export default async function NotificationsPage() {
                       {job.orders.order_reference}
                     </Link>
                   ) : (
-                    <small>{formatDisplayValue(job.source_type)} enquiry</small>
+                    <small>
+                      {job.source_type === "operational"
+                        ? "Worker alert"
+                        : formatDisplayValue(job.source_type) + " enquiry"}
+                    </small>
                   )}
                   <p>
                     <small>{formatMelbourneDateTime(job.created_at)}</small>
@@ -149,9 +188,15 @@ export default async function NotificationsPage() {
           </tbody>
         </table>
       </div>
-      {!jobs.data.length ? (
-        <p>No notification jobs have been created yet.</p>
-      ) : null}
+      {!jobs.data.length ? <p>No notifications in this view.</p> : null}
+      <nav className="button-row" aria-label="Notification pages">
+        {page > 1 ? (
+          <Link href={base + "&page=" + (page - 1)}>Previous page</Link>
+        ) : null}
+        {(jobs.count ?? 0) > page * 50 ? (
+          <Link href={base + "&page=" + (page + 1)}>Next page</Link>
+        ) : null}
+      </nav>
     </section>
   );
 }

@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatMoney } from "@/lib/catalog";
 import { formatMelbourneDate, formatMelbourneDateTime } from "@/lib/date-time";
-import { formatDisplayValue } from "@/lib/presentation";
+import {
+  fulfillmentLabel,
+  orderEventLabel,
+  formatDisplayValue,
+} from "@/lib/presentation";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -58,12 +62,14 @@ export default async function GuestOrderPage({
       </p>
       <div className="status-row">
         <span>{formatDisplayValue(order.payment_status)}</span>
-        <span>{formatDisplayValue(order.fulfillment_status)}</span>
+        <span>
+          {fulfillmentLabel(order.fulfillment_status, order.delivery_method)}
+        </span>
         <span>{formatDisplayValue(order.order_status)}</span>
       </div>
       <div className="detail-grid">
         <article>
-          <h2>{items[0]?.title ?? "Original artwork"}</h2>
+          <h2>{items.map((i) => i.title).join(", ") || "Original artwork"}</h2>
           <p>
             {[items[0]?.medium, items[0]?.dimensions]
               .filter(Boolean)
@@ -78,7 +84,15 @@ export default async function GuestOrderPage({
               ? "Personal collection"
               : "Shipping arrangement"}
           </p>
-          {order.tracking_url ? (
+          {["refunded", "cancelled"].includes(
+            order.order_status,
+          ) ? null : order.delivery_method === "collection" ? (
+            <p>
+              {order.fulfillment_status === "delivered"
+                ? "Thank you for collecting your artwork."
+                : "We’ll arrange a Melbourne pickup time with you by email."}
+            </p>
+          ) : order.tracking_url ? (
             <a
               className="cta-link"
               href={order.tracking_url}
@@ -120,7 +134,12 @@ export default async function GuestOrderPage({
             <li key={`${event.created_at}-${event.event_type}`}>
               <span />
               <div>
-                <strong>{event.customer_safe_description}</strong>
+                <strong>
+                  {orderEventLabel(
+                    event.customer_safe_description,
+                    order.delivery_method,
+                  )}
+                </strong>
                 <small>{formatMelbourneDateTime(event.created_at)}</small>
               </div>
             </li>
@@ -128,12 +147,16 @@ export default async function GuestOrderPage({
         </ol>
       </section>
       <div className="button-row">
-        <a
-          className="primary-action"
-          href={`/api/orders/${encodeURIComponent(order.order_reference)}/invoice?token=${encodeURIComponent(token)}`}
-        >
-          View invoice
-        </a>
+        {["paid", "refunded", "partially_refunded"].includes(
+          order.payment_status,
+        ) ? (
+          <a
+            className="primary-action"
+            href={`/api/orders/${encodeURIComponent(order.order_reference)}/invoice?token=${encodeURIComponent(token)}`}
+          >
+            View invoice PDF
+          </a>
+        ) : null}
         <Link className="secondary-action" href="/signup">
           Create an account
         </Link>

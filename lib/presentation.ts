@@ -35,6 +35,24 @@ export function formatDisplayValue(input: unknown, fallback = "Not specified") {
     .join(" ");
 }
 
+// Supabase stores the same four milestones for dispatch and studio pickup.
+export function fulfillmentLabel(status: unknown, method: unknown) {
+  if (method === "collection") {
+    if (status === "shipped") return "Ready for collection";
+    if (status === "delivered") return "Collected";
+  }
+  return formatDisplayValue(status);
+}
+
+export function orderEventLabel(description: string, method: string) {
+  if (method !== "collection") return description;
+  if (description === "Shipment details added.")
+    return "Your artwork is ready for collection.";
+  if (description === "Your artwork has been delivered.")
+    return "Your artwork has been collected.";
+  return description;
+}
+
 /** Formats a provider-native 17TRACK main status for people. */
 export function formatTrackingStatus(input: unknown, fallback = "Not checked") {
   if (typeof input !== "string" || !input.trim()) return fallback;

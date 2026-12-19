@@ -3,15 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import BasicModal from "@/components/smoothui/basic-modal";
+import { canSetFulfilment, canSetOrderStatus } from "@/lib/fulfilment";
 
 export function AdminOrderActions({
   orderId,
+  collection,
   initial,
   paymentStatus,
   orderType,
   isDemo,
 }: {
   orderId: string;
+  collection: boolean;
   paymentStatus: string;
   orderType: string;
   isDemo: boolean;
@@ -48,7 +51,14 @@ export function AdminOrderActions({
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, notify, ...form }),
-    });
+    }).catch(() => null);
+    if (!response) {
+      setState("error");
+      setSaveMessage(
+        "Connection interrupted. Refresh the order to check its status before retrying.",
+      );
+      return;
+    }
     const body = (await response.json().catch(() => null)) as {
       error?: string;
       trackingRegistration?: { message?: string | null } | null;
@@ -73,9 +83,9 @@ export function AdminOrderActions({
         restock,
         idempotencyKey: crypto.randomUUID(),
       }),
-    });
-    setCancelState(response.ok ? "sent" : "error");
-    if (response.ok) {
+    }).catch(() => null);
+    setCancelState(response?.ok ? "sent" : "error");
+    if (response?.ok) {
       setCancelOpen(false);
       router.refresh();
     }
@@ -90,13 +100,26 @@ export function AdminOrderActions({
     setState("busy");
     const response = await fetch(`/api/admin/orders/${orderId}/reset-demo`, {
       method: "POST",
-    });
-    setState(response.ok ? "saved" : "error");
-    if (response.ok) router.refresh();
+    }).catch(() => null);
+    setState(response?.ok ? "saved" : "error");
+    if (response?.ok) router.refresh();
   }
   const paid = ["paid", "partially_refunded"].includes(paymentStatus);
   const shipped = ["shipped", "delivered"].includes(form.fulfillmentStatus);
-  const final = ["cancelled", "refunded"].includes(form.orderStatus);
+  const final = ["cancelled", "refunded"].includes(initial.orderStatus);
+  const canProgress = (paid || isDemo) && !final;
+  const stageAllowed = (next: string) =>
+    canSetFulfilment(initial.fulfillmentStatus, next, canProgress);
+  const statusAllowed = (next: string) =>
+    canSetOrderStatus(
+      initial.orderStatus,
+      next,
+      form.fulfillmentStatus,
+      canProgress,
+    );
+  const completing =
+    form.fulfillmentStatus === "delivered" &&
+    initial.fulfillmentStatus !== "delivered";
   const field = (key: keyof typeof form, label: string) => (
     <label className="form-field">
       <span>{label}</span>
@@ -114,18 +137,35 @@ export function AdminOrderActions({
           <span>Fulfillment</span>
           <select
             onChange={(e) =>
-              setForm({ ...form, fulfillmentStatus: e.target.value })
+              setForm({
+                ...form,
+                fulfillmentStatus: e.target.value,
+                orderStatus:
+                  form.orderStatus === "completed"
+                    ? initial.orderStatus
+                    : form.orderStatus,
+              })
             }
             value={form.fulfillmentStatus}
           >
-            <option value="unfulfilled">Unfulfilled</option>
-            <option value="preparing">Preparing</option>
-            <option value="shipped">Shipped</option>
-            <option value="delivered">Delivered</option>
+            <option disabled={!stageAllowed("unfulfilled")} value="unfulfilled">
+              Unfulfilled
+            </option>
+            <option disabled={!stageAllowed("preparing")} value="preparing">
+              Preparing
+            </option>
+            <option disabled={!stageAllowed("shipped")} value="shipped">
+              {collection ? "Ready for collection" : "Shipped"}
+            </option>
+            <option disabled={!stageAllowed("delivered")} value="delivered">
+              {collection ? "Collected" : "Delivered"}
+            </option>
             <option disabled value="cancelled">
               Cancelled
             </option>
-            <option value="returned">Returned</option>
+            <option disabled value="returned">
+              Returned
+            </option>
           </select>
         </label>
         <label className="form-field">
@@ -134,22 +174,34 @@ export function AdminOrderActions({
             onChange={(e) => setForm({ ...form, orderStatus: e.target.value })}
             value={form.orderStatus}
           >
-            <option value="pending">Pending</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="delayed">Delayed</option>
+            <option disabled={!statusAllowed("pending")} value="pending">
+              Pending
+            </option>
+            <option disabled={!statusAllowed("confirmed")} value="confirmed">
+              Confirmed
+            </option>
+            <option disabled={!statusAllowed("delayed")} value="delayed">
+              Delayed
+            </option>
             <option disabled value="cancelled">
               Cancelled
             </option>
             <option disabled value="refunded">
               Refunded
             </option>
-            <option value="completed">Completed</option>
+            <option disabled={!statusAllowed("completed")} value="completed">
+              Completed
+            </option>
           </select>
         </label>
-        {field("trackingCarrier", "Carrier")}
-        {field("trackingNumber", "Tracking number")}
-        {field("trackingUrl", "Tracking URL")}
-        {field("commissionEta", "Commission ETA")}
+        {!collection && (
+          <>
+            {field("trackingCarrier", "Carrier")}
+            {field("trackingNumber", "Tracking number")}
+            {field("trackingUrl", "Tracking URL")}
+          </>
+        )}
+        {orderType === "commission" && field("commissionEta", "Commission ETA")}
         {orderType === "commission" ? (
           <>
             <label className="form-field">
@@ -191,11 +243,16 @@ export function AdminOrderActions({
       </label>
       <label className="consent-field">
         <input
-          checked={notify}
+          disabled={completing}
+          checked={completing || notify}
           onChange={(e) => setNotify(e.target.checked)}
           type="checkbox"
         />
-        <span>Email this update to the customer</span>
+        <span>
+          {completing
+            ? "The customer will receive a completion email."
+            : "Email this update to the customer"}
+        </span>
       </label>
       <div className="button-row">
         <button
@@ -203,13 +260,18 @@ export function AdminOrderActions({
           disabled={state === "busy"}
           onClick={() =>
             save(
-              form.fulfillmentStatus === "shipped"
-                ? "fulfill"
-                : form.orderStatus === "delayed"
-                  ? "delay"
-                  : orderType === "commission"
-                    ? "commission_update"
-                    : "update",
+              form.fulfillmentStatus !== initial.fulfillmentStatus
+                ? form.fulfillmentStatus === "shipped"
+                  ? "fulfill"
+                  : "update"
+                : form.fulfillmentStatus === "shipped" &&
+                    orderType !== "commission"
+                  ? "fulfill"
+                  : form.orderStatus === "delayed"
+                    ? "delay"
+                    : orderType === "commission"
+                      ? "commission_update"
+                      : "update",
             )
           }
           type="button"
@@ -240,7 +302,7 @@ export function AdminOrderActions({
           {saveMessage}
         </p>
       ) : null}
-      {shipped ? (
+      {shipped && !collection ? (
         <p className="form-help">
           This artwork has shipped. Use the return workflow instead of a normal
           cancellation.
@@ -302,7 +364,8 @@ export function AdminOrderActions({
           </fieldset>
           <label className="consent-field">
             <input
-              checked={notify}
+              disabled={form.fulfillmentStatus === "delivered"}
+              checked={form.fulfillmentStatus === "delivered" || notify}
               onChange={(event) => setNotify(event.target.checked)}
               type="checkbox"
             />

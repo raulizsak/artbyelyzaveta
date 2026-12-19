@@ -1,5 +1,6 @@
 import "server-only";
 import { renderOrderEmail } from "@/lib/email/order-template";
+import { shouldCheckForAlert } from "@/lib/email/reminders";
 import { renderShopNotification } from "@/lib/email/smtp2go";
 import { classifyEmailFailure } from "@/lib/email/delivery-outcome";
 import {
@@ -91,7 +92,7 @@ async function renderJob(admin: Admin, job: Job) {
     const counts = (job.payload ?? {}) as Record<string, unknown>;
     return renderShopNotification({
       subject: "Notifications need attention",
-      heading: "Notification delivery needs attention",
+      heading: "Review notifications",
       rows: [
         ["Require reconciliation", String(counts.attention ?? 0)],
         ["Waiting over 15 minutes", String(counts.delayed ?? 0)],
@@ -152,6 +153,51 @@ async function renderJob(admin: Admin, job: Job) {
   };
 }
 
+async function checkNotifications(admin: Admin) {
+  const last = await admin
+    .from("email_outbox")
+    .select("sent_at")
+    .eq("template", "notification_alert")
+    .eq("status", "sent")
+    .order("sent_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const sent = last.data?.sent_at ?? null;
+  const now = Date.now();
+  if (sent && !shouldCheckForAlert(sent, now, false, false)) {
+    // Recheck when the underlying queue changes, even if the count stays flat.
+    const [changed, delayed] = await Promise.all([
+      admin
+        .from("email_outbox")
+        .select("id")
+        .neq("source_type", "operational")
+        .in("status", ["dead", "needs_review"])
+        .gt("updated_at", sent)
+        .limit(1),
+      admin
+        .from("email_outbox")
+        .select("id")
+        .neq("source_type", "operational")
+        .in("status", ["pending", "failed"])
+        .lt("created_at", new Date(now - 900000).toISOString())
+        .limit(1),
+    ]);
+    if (
+      !changed.error &&
+      !delayed.error &&
+      !shouldCheckForAlert(
+        sent,
+        now,
+        !!changed.data.length,
+        !!delayed.data.length,
+      )
+    )
+      return;
+  }
+  const alert = await admin.rpc("enqueue_notification_alert");
+  if (alert.error) throw new Error("Notification monitoring unavailable");
+}
+
 export async function triggerEmailOutbox(orderId?: string) {
   const summary = {
     accepted: 0,
@@ -171,8 +217,7 @@ export async function triggerEmailOutbox(orderId?: string) {
       last_error: null,
     });
     if (heartbeat.error) throw new Error("Notification heartbeat unavailable");
-    const alert = await admin.rpc("enqueue_notification_alert");
-    if (alert.error) throw new Error("Notification monitoring unavailable");
+    await checkNotifications(admin);
     for (let index = 0; index < 5 && Date.now() - began < 45_000; index++) {
       const claim = await admin.rpc("claim_email_outbox", {
         p_limit: 1,

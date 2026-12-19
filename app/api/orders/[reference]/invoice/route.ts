@@ -37,36 +37,71 @@ export async function GET(
     .sort((a, b) => b.version - a.version)[0];
   if (stripeInvoice?.stripe_invoice_id) {
     const mode = stripeInvoice.stripe_mode as StripeMode | null;
-    let pdfUrl = stripeInvoice.invoice_pdf_url;
-    if (!pdfUrl && (mode === "test" || mode === "live")) {
+    let pdfUrl: string | null = null;
+    if ((mode === "test" || mode === "live") && mode === order.stripe_mode) {
       try {
         const current = await getStripe(mode, false).invoices.retrieve(
           stripeInvoice.stripe_invoice_id,
         );
+        if (
+          current.metadata?.order_id !== order.id ||
+          current.livemode !== (mode === "live") ||
+          current.status !== "paid" ||
+          current.amount_remaining !== 0 ||
+          current.total !== order.total_cents ||
+          current.currency !== order.currency.toLowerCase()
+        ) {
+          return new NextResponse(
+            "Your invoice is being prepared. Please try again shortly.",
+            {
+              status: 503,
+              headers: {
+                "Cache-Control": "private, no-store",
+                "Retry-After": "15",
+              },
+            },
+          );
+        }
         pdfUrl = current.invoice_pdf ?? null;
-        await admin
-          .from("invoices")
-          .update({
-            stripe_status: current.status,
-            hosted_invoice_url: current.hosted_invoice_url ?? null,
-            invoice_pdf_url: pdfUrl,
-          })
-          .eq("id", stripeInvoice.id);
+        if (
+          pdfUrl !== stripeInvoice.invoice_pdf_url ||
+          stripeInvoice.stripe_status !== "paid"
+        )
+          await admin
+            .from("invoices")
+            .update({
+              stripe_status: current.status,
+              hosted_invoice_url: current.hosted_invoice_url ?? null,
+              invoice_pdf_url: pdfUrl,
+            })
+            .eq("id", stripeInvoice.id);
       } catch {
-        // The stored Stripe URL remains the only permitted invoice source.
+        // During an outage, only use a previously confirmed paid invoice.
+        if (stripeInvoice.stripe_status === "paid")
+          pdfUrl = stripeInvoice.invoice_pdf_url;
       }
     }
-    if (pdfUrl)
+    if (pdfUrl && /^https:\/\/([a-z0-9-]+\.)+stripe\.com\//i.test(pdfUrl))
       return NextResponse.redirect(pdfUrl, {
-        headers: { "Cache-Control": "private, no-store" },
+        headers: {
+          "Cache-Control": "private, no-store",
+          "Referrer-Policy": "no-referrer",
+        },
       });
     return new NextResponse("Stripe invoice is still being prepared", {
       status: 503,
+      headers: { "Retry-After": "15", "Cache-Control": "private, no-store" },
     });
   }
 
   if (!order.is_demo)
-    return new NextResponse("Stripe invoice unavailable", { status: 404 });
+    return new NextResponse(
+      "Invoice unavailable or still being prepared. Please try again shortly.",
+      {
+        status: order.payment_status === "paid" ? 503 : 404,
+        headers: { "Cache-Control": "private, no-store" },
+      },
+    );
 
   // Historical demo orders have no Stripe payment and retain their preview PDF.
   const pdf = await generateInvoicePdf(
@@ -78,6 +113,7 @@ export async function GET(
       "Content-Type": "application/pdf",
       "Content-Disposition": `inline; filename="${order.order_reference}.pdf"`,
       "Cache-Control": "private, no-store",
+      "Referrer-Policy": "no-referrer",
     },
   });
 }

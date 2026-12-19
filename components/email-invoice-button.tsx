@@ -3,9 +3,9 @@
 import { useState } from "react";
 
 export function EmailInvoiceButton({ orderId }: { orderId: string }) {
-  const [state, setState] = useState<"idle" | "busy" | "sent" | "error">(
-    "idle",
-  );
+  const [state, setState] = useState<
+    "idle" | "busy" | "sent" | "prepared" | "error"
+  >("idle");
   const [message, setMessage] = useState("");
   async function send() {
     setState("busy");
@@ -15,9 +15,14 @@ export function EmailInvoiceButton({ orderId }: { orderId: string }) {
         `/api/admin/orders/${orderId}/invoice-email`,
         { method: "POST" },
       );
-      const body = (await response.json()) as { message?: string };
+      const body = (await response.json()) as {
+        message?: string;
+        mode?: string;
+      };
       setMessage(body.message || "");
-      setState(response.ok ? "sent" : "error");
+      setState(
+        response.ok ? (body.mode === "test" ? "prepared" : "sent") : "error",
+      );
     } catch {
       setState("error");
     }
@@ -34,10 +39,14 @@ export function EmailInvoiceButton({ orderId }: { orderId: string }) {
           ? "Sending through Stripe…"
           : state === "sent"
             ? "Stripe invoice sent"
-            : "Send Stripe invoice"}
+            : state === "prepared"
+              ? "Test invoice prepared"
+              : "Send Stripe invoice"}
       </button>
-      {state === "sent" && message ? (
-        <p className="form-success-inline">{message}</p>
+      {(state === "sent" || state === "prepared") && message ? (
+        <p role="status" className="form-success-inline">
+          {message}
+        </p>
       ) : null}
       {state === "error" ? (
         <p className="form-error">Stripe could not send the invoice.</p>

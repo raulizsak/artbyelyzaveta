@@ -7,7 +7,12 @@ import { ResendOrderEmailButton } from "@/components/resend-order-email-button";
 import { requireAdminAal2 } from "@/lib/auth/authorization";
 import { formatMoney } from "@/lib/catalog";
 import { formatMelbourneDateTime } from "@/lib/date-time";
-import { formatDisplayValue, formatTrackingStatus } from "@/lib/presentation";
+import {
+  fulfillmentLabel,
+  orderEventLabel,
+  formatDisplayValue,
+  formatTrackingStatus,
+} from "@/lib/presentation";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export default async function Page({
@@ -72,7 +77,9 @@ export default async function Page({
         </div>
         <div className="status-row">
           <span>{formatDisplayValue(order.payment_status)}</span>
-          <span>{formatDisplayValue(order.fulfillment_status)}</span>
+          <span>
+            {fulfillmentLabel(order.fulfillment_status, order.delivery_method)}
+          </span>
         </div>
       </div>
       <div className="detail-grid">
@@ -172,120 +179,132 @@ export default async function Page({
           )}
         </article>
       </div>
-      <section className="admin-action-panel tracking-summary">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Shipment</p>
-            <h2>Tracking</h2>
-          </div>
-          {order.tracking_status ? (
-            <span className="status-pill">
-              {formatTrackingStatus(order.tracking_status)}
-            </span>
-          ) : null}
-        </div>
-        <dl className="detail-list">
-          <div>
-            <dt>Carrier</dt>
-            <dd>{order.tracking_carrier || "Not set"}</dd>
-          </div>
-          <div>
-            <dt>Tracking number</dt>
-            <dd>{order.tracking_number || "Not set"}</dd>
-          </div>
-          <div>
-            <dt>Tracking link</dt>
-            <dd>
-              {order.tracking_url ? (
-                <a href={order.tracking_url} rel="noreferrer" target="_blank">
-                  Open carrier tracking
-                </a>
-              ) : (
-                "Not set"
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Status</dt>
-            <dd>{formatTrackingStatus(order.tracking_status)}</dd>
-          </div>
-          <div>
-            <dt>Automation</dt>
-            <dd>
-              {order.tracking_provider === "17track"
-                ? `17TRACK · ${formatDisplayValue(order.tracking_registration_status)}`
-                : "Not registered"}
-            </dd>
-          </div>
-          <div>
-            <dt>Carrier code</dt>
-            <dd>{order.tracking_carrier_code ?? "Not set"}</dd>
-          </div>
-          <div>
-            <dt>Latest event</dt>
-            <dd>
-              {latestTrackingEvent?.description ? (
-                <>
-                  {latestTrackingEvent.description}
-                  {latestTrackingEvent.location
-                    ? ` · ${latestTrackingEvent.location}`
-                    : ""}
-                  {latestTrackingEventTime
-                    ? ` · ${formatMelbourneDateTime(latestTrackingEventTime)}`
-                    : ""}
-                </>
-              ) : (
-                "No carrier event yet"
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Last tracking update</dt>
-            <dd>
-              {order.last_tracking_check_at
-                ? formatMelbourneDateTime(order.last_tracking_check_at)
-                : "Not checked yet"}
-            </dd>
-          </div>
-          <div>
-            <dt>Delivered</dt>
-            <dd>
-              {order.delivered_at
-                ? formatMelbourneDateTime(order.delivered_at)
-                : "Not delivered"}
-            </dd>
-          </div>
-          <div>
-            <dt>17TRACK registered</dt>
-            <dd>
-              {order.tracking_registered_at
-                ? formatMelbourneDateTime(order.tracking_registered_at)
-                : "Not registered yet"}
-            </dd>
-          </div>
-          <div>
-            <dt>Last webhook</dt>
-            <dd>
-              {order.last_tracking_webhook_at
-                ? formatMelbourneDateTime(order.last_tracking_webhook_at)
-                : "No webhook received"}
-            </dd>
-          </div>
-          {order.tracking_registration_error ? (
+      {order.delivery_method === "shipping" ? (
+        <section className="admin-action-panel tracking-summary">
+          <div className="section-heading">
             <div>
-              <dt>Registration error</dt>
-              <dd>{order.tracking_registration_error}</dd>
+              <p className="eyebrow">Shipment</p>
+              <h2>Tracking</h2>
             </div>
-          ) : null}
-          {order.tracking_error ? (
+            {order.tracking_status ? (
+              <span className="status-pill">
+                {formatTrackingStatus(order.tracking_status)}
+              </span>
+            ) : null}
+          </div>
+          <dl className="detail-list">
             <div>
-              <dt>Latest error</dt>
-              <dd>{order.tracking_error}</dd>
+              <dt>Carrier</dt>
+              <dd>{order.tracking_carrier || "Not set"}</dd>
             </div>
-          ) : null}
-        </dl>
-      </section>
+            <div>
+              <dt>Tracking number</dt>
+              <dd>{order.tracking_number || "Not set"}</dd>
+            </div>
+            <div>
+              <dt>Tracking link</dt>
+              <dd>
+                {order.tracking_url ? (
+                  <a href={order.tracking_url} rel="noreferrer" target="_blank">
+                    Open carrier tracking
+                  </a>
+                ) : (
+                  "Not set"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd>{formatTrackingStatus(order.tracking_status)}</dd>
+            </div>
+            <div>
+              <dt>Automation</dt>
+              <dd>
+                {order.tracking_provider === "17track"
+                  ? `17TRACK · ${formatDisplayValue(order.tracking_registration_status)}`
+                  : "Not registered"}
+              </dd>
+            </div>
+            <div>
+              <dt>Carrier code</dt>
+              <dd>{order.tracking_carrier_code ?? "Not set"}</dd>
+            </div>
+            <div>
+              <dt>Latest event</dt>
+              <dd>
+                {latestTrackingEvent?.description ? (
+                  <>
+                    {latestTrackingEvent.description}
+                    {latestTrackingEvent.location
+                      ? ` · ${latestTrackingEvent.location}`
+                      : ""}
+                    {latestTrackingEventTime
+                      ? ` · ${formatMelbourneDateTime(latestTrackingEventTime)}`
+                      : ""}
+                  </>
+                ) : (
+                  "No carrier event yet"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Last tracking update</dt>
+              <dd>
+                {order.last_tracking_check_at
+                  ? formatMelbourneDateTime(order.last_tracking_check_at)
+                  : "Not checked yet"}
+              </dd>
+            </div>
+            <div>
+              <dt>Delivered</dt>
+              <dd>
+                {order.delivered_at
+                  ? formatMelbourneDateTime(order.delivered_at)
+                  : "Not delivered"}
+              </dd>
+            </div>
+            <div>
+              <dt>17TRACK registered</dt>
+              <dd>
+                {order.tracking_registered_at
+                  ? formatMelbourneDateTime(order.tracking_registered_at)
+                  : "Not registered yet"}
+              </dd>
+            </div>
+            <div>
+              <dt>Last webhook</dt>
+              <dd>
+                {order.last_tracking_webhook_at
+                  ? formatMelbourneDateTime(order.last_tracking_webhook_at)
+                  : "No webhook received"}
+              </dd>
+            </div>
+            {order.tracking_registration_error ? (
+              <div>
+                <dt>Registration error</dt>
+                <dd>{order.tracking_registration_error}</dd>
+              </div>
+            ) : null}
+            {order.tracking_error ? (
+              <div>
+                <dt>Latest error</dt>
+                <dd>{order.tracking_error}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </section>
+      ) : (
+        <section className="admin-action-panel">
+          <h2>Studio collection</h2>
+          <p>
+            {order.delivered_at
+              ? "Collected on " + formatMelbourneDateTime(order.delivered_at)
+              : "Arrange the pickup time with the customer before marking the artwork as collected."}
+          </p>
+        </section>
+      )}
       <AdminOrderActions
+        collection={order.delivery_method === "collection"}
         initial={{
           fulfillmentStatus: order.fulfillment_status,
           orderStatus: order.order_status,
@@ -311,7 +330,12 @@ export default async function Page({
               <li key={event.id}>
                 <span />
                 <div>
-                  <strong>{event.customer_safe_description}</strong>
+                  <strong>
+                    {orderEventLabel(
+                      event.customer_safe_description,
+                      order.delivery_method,
+                    )}
+                  </strong>
                   <small>{formatMelbourneDateTime(event.created_at)}</small>
                 </div>
               </li>

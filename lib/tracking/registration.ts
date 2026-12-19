@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { trackingTransport } from "@/lib/tracking/transport";
 import {
   normalizeTrackingNumber,
   registerAustraliaPostTracking,
@@ -71,16 +72,12 @@ export async function registerOrderTracking({
   }
 
   const trackingNumber = normalizeTrackingNumber(claim.tracking_number);
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12_000);
-  const timedFetch: typeof fetch = (input, init) =>
-    fetcher(input, { ...init, signal: controller.signal });
+  const timedFetch = trackingTransport(fetcher);
   const result = await registerAustraliaPostTracking(
     timedFetch,
     apiKey,
     trackingNumber,
   );
-  clearTimeout(timeout);
 
   const { data: completionData, error: completionError } = await supabase.rpc(
     "admin_complete_tracking_registration",
@@ -94,7 +91,7 @@ export async function registerOrderTracking({
   const completion = (completionData ?? {}) as Completion;
 
   if (result.ok && completion.reason === "stale_tracking_number") {
-    await stopAustraliaPostTracking(fetcher, apiKey, trackingNumber);
+    await stopAustraliaPostTracking(timedFetch, apiKey, trackingNumber);
     return {
       attempted: true,
       registered: false,
@@ -119,7 +116,7 @@ export async function registerOrderTracking({
 
   const previous = normalizeTrackingNumber(claim.previous_tracking_number);
   if (previous && previous !== trackingNumber)
-    await stopAustraliaPostTracking(fetcher, apiKey, previous);
+    await stopAustraliaPostTracking(timedFetch, apiKey, previous);
 
   return { attempted: true, registered: true, message: null };
 }
