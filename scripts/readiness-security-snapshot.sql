@@ -12,6 +12,15 @@ select jsonb_build_object(
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
     cross join lateral aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a
     where n.nspname in ('public','private','auth','storage') and c.relkind in ('r','p')),
+  'column_grants', (select coalesce(jsonb_agg(jsonb_build_object(
+    'schema',n.nspname,'table',c.relname,'column',att.attname,
+    'grantee',case when a.grantee=0 then 'PUBLIC' else pg_get_userbyid(a.grantee) end,
+    'privilege',a.privilege_type,'grantable',a.is_grantable)), '[]'::jsonb)
+    from pg_attribute att join pg_class c on c.oid=att.attrelid
+    join pg_namespace n on n.oid=c.relnamespace
+    cross join lateral aclexplode(att.attacl) a
+    where n.nspname in ('public','private','auth','storage') and c.relkind in ('r','p')
+      and att.attnum>0 and not att.attisdropped),
   'function_grants', (select jsonb_agg(jsonb_build_object('schema',n.nspname,'name',p.proname,
     'arguments',pg_get_function_identity_arguments(p.oid),
     'grantee',case when a.grantee=0 then 'PUBLIC' else pg_get_userbyid(a.grantee) end,
