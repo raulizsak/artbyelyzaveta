@@ -132,6 +132,7 @@ test("real local admin creates, uploads, reorders, publishes, edits and archives
   page,
   context,
 }, testInfo) => {
+  test.setTimeout(180_000);
   await identity(context, "admin", true);
   await page.goto("/admin/paintings/new");
   await expect(
@@ -175,7 +176,10 @@ test("real local admin creates, uploads, reorders, publishes, edits and archives
   await page
     .getByLabel("Short description", { exact: true })
     .fill("Isolated local QA only. Never published to the live store.");
-  await page.getByLabel("Status", { exact: true }).selectOption("available");
+  await page
+    .getByRole("combobox", { name: "Status", exact: true })
+    .filter({ visible: true })
+    .selectOption("available");
   await page
     .locator('input[type="file"]')
     .setInputFiles([
@@ -341,7 +345,31 @@ test("real local admin creates, uploads, reorders, publishes, edits and archives
     path: testInfo.outputPath("admin-edited.png"),
     fullPage: true,
   });
-  await page.getByLabel("Status", { exact: true }).selectOption("archived");
+  await page
+    .getByRole("combobox", { name: "Status", exact: true })
+    .filter({ visible: true })
+    .selectOption("sold");
+  await page
+    .getByRole("button", { name: "Save painting", exact: true })
+    .first()
+    .click();
+  await expect
+    .poll(
+      async () =>
+        (await admin.from("paintings").select("status").eq("id", id).single())
+          .data?.status,
+    )
+    .toBe("sold");
+  await page.reload();
+  await expect(
+    page
+      .getByRole("combobox", { name: "Status", exact: true })
+      .filter({ visible: true }),
+  ).toHaveValue("sold");
+  await page
+    .getByRole("combobox", { name: "Status", exact: true })
+    .filter({ visible: true })
+    .selectOption("archived");
   await page
     .getByRole("button", { name: "Save painting", exact: true })
     .first()
@@ -360,6 +388,8 @@ test("real local admin creates, uploads, reorders, publishes, edits and archives
     "/admin",
     "/admin/paintings",
     "/admin/orders",
+    "/admin/enquiries",
+    "/admin/enquiries?view=commissions",
     "/admin/notifications",
     "/admin/notifications?view=history",
     "/admin/orders/ABE-2026-A1B2C3D4E5",
@@ -378,6 +408,28 @@ test("real local admin creates, uploads, reorders, publishes, edits and archives
     await page.goto(route);
     await expect(page.getByRole("main")).toBeVisible();
     await expect(page.locator("h1").first()).toBeVisible();
+    if (route === "/account/security")
+      await expect(
+        page.getByRole("button", { name: "Verify this session" }),
+      ).toBeVisible();
+    for (const width of [320, 375, 390, 430, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      if (overflow > 1)
+        console.log(
+          route,
+          width,
+          await page.evaluate(() =>
+            Array.from(document.querySelectorAll("main *"))
+              .filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
+              .slice(-10)
+              .map((e) => [e.tagName, e.className, e.clientWidth]),
+          ),
+        );
+      expect.soft(overflow, route + " at " + width).toBeLessThanOrEqual(1);
+    }
     await expect(
       page.getByText("This page could not be shown.", { exact: true }),
     ).toHaveCount(0);
@@ -642,6 +694,60 @@ test("customer confirms signup, recovers a password and signs in again", async (
   await expect(page).toHaveURL(/\/account$/);
 });
 
+test("MFA admin reads both enquiry types without sending a message", async ({
+  page,
+  context,
+}) => {
+  await identity(context, "admin", true);
+  const id = randomUUID();
+  const base = {
+    id,
+    name: "Local tester",
+    subject: "Local enquiry",
+    consent: true,
+    email: "local@example.test",
+  };
+  try {
+    expect(
+      (
+        await admin
+          .from("contact_enquiries")
+          .insert({ ...base, message: "Contact example" })
+      ).error,
+    ).toBeNull();
+    expect(
+      (
+        await admin
+          .from("commission_enquiries")
+          .insert({ ...base, notes: "Commission example" })
+      ).error,
+    ).toBeNull();
+    await page.goto("/admin/enquiries");
+    await page
+      .locator("summary")
+      .filter({ hasText: base.subject })
+      .first()
+      .click();
+    await expect(
+      page.getByText("Contact example", { exact: true }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Commissions", exact: true }).click();
+    await page
+      .locator("details")
+      .filter({ hasText: "Commission example" })
+      .locator("summary")
+      .filter({ hasText: base.subject })
+      .first()
+      .click();
+    await expect(
+      page.getByText("Commission example", { exact: true }),
+    ).toBeVisible();
+  } finally {
+    await admin.from("commission_enquiries").delete().eq("id", id);
+    await admin.from("contact_enquiries").delete().eq("id", id);
+  }
+});
+
 test("anonymous visitors, customers and AAL1 admins cannot use protected actions", async ({
   page,
   context,
@@ -655,14 +761,14 @@ test("anonymous visitors, customers and AAL1 admins cannot use protected actions
     ).status(),
   ).toBe(404);
   await identity(context, "customer", false);
-  await page.goto("/admin");
+  await page.goto("/admin/enquiries");
   await expect(page).toHaveURL(/\/account$/);
   expect(
     (await page.request.post("/api/admin/paintings", { data: {} })).status(),
   ).toBe(403);
   await context.clearCookies();
   await identity(context, "admin", false);
-  await page.goto("/admin");
+  await page.goto("/admin/enquiries");
   await expect(page).toHaveURL(/\/account\/security/);
   expect(
     (await page.request.post("/api/admin/paintings", { data: {} })).status(),

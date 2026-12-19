@@ -1,3 +1,4 @@
+import { publicStorefront } from "@/lib/storefront";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
@@ -9,6 +10,16 @@ import {
 } from "@/lib/preview";
 
 export async function proxy(request: NextRequest) {
+  // Send a real HTTP redirect before any loading boundary starts streaming.
+  if (
+    publicStorefront() &&
+    ["/home", "/preview"].includes(request.nextUrl.pathname)
+  ) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = "/";
+    if (request.nextUrl.pathname === "/preview") destination.search = "";
+    return NextResponse.redirect(destination, 307);
+  }
   if (
     isPreviewGateEnabled() &&
     requiresPreviewAccess(request.nextUrl.pathname)

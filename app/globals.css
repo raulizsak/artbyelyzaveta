@@ -893,7 +893,9 @@ blockquote {
 }
 .cart-empty > p:not(.eyebrow),
 .compact-empty > p {
-  white-space: nowrap;
+  white-space: normal;
+  text-wrap: balance;
+  max-width: min(100%, 38rem);
 }
 .gallery-modal {
   max-height: 92dvh;
@@ -3196,7 +3198,8 @@ blockquote {
 .mfa-enrolment img {
   background: white;
   border: 1px solid var(--border);
-  height: 220px;
+  height: auto;
+  max-width: 100%;
   padding: 0.5rem;
   width: 220px;
 }
@@ -3699,6 +3702,7 @@ blockquote {
 }
 .preview-gate {
   align-items: center;
+  grid-template-columns: minmax(0, 1fr);
   background:
     linear-gradient(
       100deg,
@@ -3713,6 +3717,8 @@ blockquote {
   place-items: center;
 }
 .preview-gate__card {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   border: 1px solid color-mix(in srgb, var(--gold) 48%, var(--border));
   box-shadow: 0 28px 90px rgb(35 38 31 / 0.15);
@@ -3741,10 +3747,12 @@ blockquote {
 }
 .preview-gate__form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   margin-top: 0.6rem;
 }
 .preview-gate__card > small {
+  overflow-wrap: anywhere;
   color: var(--muted);
   letter-spacing: 0.14em;
   margin-top: 1.8rem;
@@ -4108,6 +4116,23 @@ blockquote {
 }
 .security-assurance small {
   color: var(--muted);
+}
+.security-page-stack,
+.security-page-stack .account-panel,
+.security-page-stack .security-factor,
+.security-page-stack .mfa-session-form,
+.security-page-stack .password-change-form {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.security-page-stack .form-field,
+.security-assurance > span {
+  min-width: 0;
+}
+.security-page-stack :is(.primary-action, .secondary-action) {
+  max-width: 100%;
+  white-space: normal;
 }
 .security-page-stack,
 .password-change-form {

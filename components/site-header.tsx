@@ -18,7 +18,7 @@ const navigation = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ homeHref }: { homeHref: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const cart = useCart();
@@ -38,7 +38,7 @@ export function SiteHeader() {
     <>
       <header className="site-header">
         <div className="site-header__inner">
-          <BrandLogo />
+          <BrandLogo homeHref={homeHref} />
           <nav aria-label="Primary navigation" className="site-nav">
             {navigation.map((item) => (
               <Link

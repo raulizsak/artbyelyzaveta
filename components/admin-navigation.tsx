@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   House,
   Images,
+  Inbox,
   Mail,
   Menu,
   Package,
@@ -25,6 +26,7 @@ const links = [
   { label: "Discounts", href: "/admin/discounts", icon: TicketPercent },
   { label: "Returns", href: "/admin/returns", icon: RotateCcw },
   { label: "Subscribers", href: "/admin/subscribers", icon: UsersRound },
+  { label: "Enquiries", href: "/admin/enquiries", icon: Inbox },
   { label: "Notifications", href: "/admin/notifications", icon: Mail },
 ];
 

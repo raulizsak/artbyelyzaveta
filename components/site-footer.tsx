@@ -11,12 +11,12 @@ const policies = [
   ["Copyright", "/policies/copyright-and-usage"],
 ] as const;
 
-export function SiteFooter() {
+export function SiteFooter({ homeHref }: { homeHref: string }) {
   return (
     <footer className="site-footer">
       <div className="shell site-footer__grid">
         <div>
-          <BrandLogo />
+          <BrandLogo homeHref={homeHref} />
           <p>Original oil paintings by Elyzaveta.</p>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </div>

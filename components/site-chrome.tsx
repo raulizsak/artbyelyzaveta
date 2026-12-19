@@ -23,9 +23,9 @@ export function SiteChrome({
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <SiteHeader />
+      <SiteHeader homeHref={publicHome ? "/" : "/home"} />
       {children}
-      <SiteFooter />
+      <SiteFooter homeHref={publicHome ? "/" : "/home"} />
     </>
   );
 }

@@ -7,9 +7,14 @@ import { cn } from "@/lib/utils";
 type BrandLogoProps = {
   className?: string;
   compact?: boolean;
+  homeHref?: string;
 };
 
-export function BrandLogo({ className, compact = false }: BrandLogoProps) {
+export function BrandLogo({
+  className,
+  compact = false,
+  homeHref = "/home",
+}: BrandLogoProps) {
   const [animationRun, setAnimationRun] = useState(0);
   const [isAnimating, setIsAnimating] = useState(true);
 
@@ -37,9 +42,9 @@ export function BrandLogo({ className, compact = false }: BrandLogoProps) {
         isAnimating && "brand-logo--animate",
         className,
       )}
-      href="/home"
+      href={homeHref}
       onClick={(event) => {
-        if (window.location.pathname === "/home") {
+        if (window.location.pathname === homeHref) {
           event.preventDefault();
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
