@@ -1,0 +1,270 @@
+{
+  "commit": "c9b6aaedf93d67a964a56f1aa56f220b4eff5902",
+  "renderRelease": "dep-dcj2m8i9lscs739hf7e0",
+  "publicPaths": ["/", "/shop", "/checkout", "/home"],
+  "httpSamples": [
+    {
+      "at": "2026-12-19T06:58:30.726Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T06:58:40.915Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T06:58:51.349Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T06:59:01.806Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T06:59:11.970Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T06:59:22.165Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T06:59:32.340Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T06:59:42.497Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T06:59:52.664Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T07:00:02.869Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T07:00:13.057Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T07:00:23.232Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T07:00:33.399Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T07:00:43.568Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T07:00:53.898Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T07:01:04.280Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T07:01:14.427Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T07:01:24.577Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T07:01:34.744Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    },
+    {
+      "at": "2026-12-19T07:01:44.890Z",
+      "statusCodes": [200, 307, 307, 307],
+      "comingSoonAndThreePreviewRedirects": true
+    }
+  ],
+  "paintings": [
+    "/shop/cows-at-dusk",
+    "/shop/before-the-rain",
+    "/shop/white-shadows",
+    "/shop/lighthouse",
+    "/shop/two-rivers",
+    "/shop/wildflowers",
+    "/shop/wandering-stillness",
+    "/shop/shiny-peony",
+    "/shop/sunset-valley",
+    "/shop/among-the-flock"
+  ],
+  "viewports": [
+    {
+      "page": "/home",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "page": "/shop",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "page": "/home",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "page": "/shop",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "page": "/home",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "page": "/shop",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "page": "/home",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "page": "/shop",
+      "width": 1024,
+      "overflow": 0
+    },
+    {
+      "page": "/home",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "page": "/shop",
+      "width": 1440,
+      "overflow": 0
+    }
+  ],
+  "javascriptErrors": 0,
+  "chromiumSamples": [
+    {
+      "route": "/",
+      "width": 390,
+      "CPUThrottling": 4,
+      "cls": 0,
+      "lcpMilliseconds": 880,
+      "ttfbMilliseconds": 158,
+      "overflow": 0,
+      "description": true,
+      "social": true,
+      "structured": []
+    },
+    {
+      "route": "/home",
+      "width": 390,
+      "CPUThrottling": 4,
+      "cls": 0,
+      "lcpMilliseconds": 1476,
+      "ttfbMilliseconds": 362,
+      "overflow": 0,
+      "description": true,
+      "social": true,
+      "structured": []
+    },
+    {
+      "route": "/shop",
+      "width": 390,
+      "CPUThrottling": 4,
+      "cls": 0,
+      "lcpMilliseconds": 1252,
+      "ttfbMilliseconds": 273,
+      "overflow": 0,
+      "description": true,
+      "social": true,
+      "structured": []
+    },
+    {
+      "route": "/shop/lighthouse",
+      "width": 390,
+      "CPUThrottling": 4,
+      "cls": 0,
+      "lcpMilliseconds": 716,
+      "ttfbMilliseconds": 163,
+      "overflow": 0,
+      "description": true,
+      "social": true,
+      "structured": ["Product"]
+    },
+    {
+      "route": "/",
+      "width": 1440,
+      "CPUThrottling": 1,
+      "cls": 0,
+      "lcpMilliseconds": 664,
+      "ttfbMilliseconds": 130,
+      "overflow": 0,
+      "description": true,
+      "social": true,
+      "structured": []
+    },
+    {
+      "route": "/home",
+      "width": 1440,
+      "CPUThrottling": 1,
+      "cls": 0,
+      "lcpMilliseconds": 956,
+      "ttfbMilliseconds": 174,
+      "overflow": 0,
+      "description": true,
+      "social": true,
+      "structured": []
+    },
+    {
+      "route": "/shop",
+      "width": 1440,
+      "CPUThrottling": 1,
+      "cls": 0,
+      "lcpMilliseconds": 804,
+      "ttfbMilliseconds": 148,
+      "overflow": 0,
+      "description": true,
+      "social": true,
+      "structured": []
+    },
+    {
+      "route": "/shop/lighthouse",
+      "width": 1440,
+      "CPUThrottling": 1,
+      "cls": 0,
+      "lcpMilliseconds": 548,
+      "ttfbMilliseconds": 146,
+      "overflow": 0,
+      "description": true,
+      "social": true,
+      "structured": ["Product"]
+    }
+  ]
+}

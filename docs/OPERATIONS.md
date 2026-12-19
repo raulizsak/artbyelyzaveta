@@ -1,14 +1,15 @@
 # Operations
 
-> Current payment verification and limitations are recorded in [Payment verification — 30 August 2026](PAYMENT_VERIFICATION_2026-08-30.md).
+> Start with the [19 December private review](PRIVATE_REVIEW_2026-12-19.md) and [future launch checklist](PRODUCTION_GO_LIVE_CHECKLIST.md). Earlier payment reports are historical.
 
 ## Environments and cost boundary
 
 - Supabase project: `art-by-elyzaveta` (`fhxgcvdwvagqnxgydyca`), Sydney `ap-southeast-2`, Free.
-- Render: existing Free web service and `artbyelyzaveta.shop` domain.
-- Payments: `PAYMENT_MODE=live`, `ENABLE_LIVE_CHECKOUT=true`, `ENABLE_TEST_CHECKOUT=false`. Embedded Stripe checkout accepts real payments; the coming-soon homepage remains unchanged.
-- Email: live-recipient mode through the existing SMTP2GO account once its API/SMTP credentials are configured.
-- The owner authorized live checkout. No paid scheduler, hosting upgrade, or operator-submitted real charge is authorized.
+- Render uses the existing Singapore Starter web service, the `prelaunch/production-readiness` branch, manual deploys and the `artbyelyzaveta.shop` domain.
+- Keep `PREVIEW_GATE_ENABLED=true` and `ENABLE_SEARCH_INDEXING=false`. The public root serves Coming Soon and its subscriber form.
+- Keep `PAYMENT_MODE=test`, `ENABLE_LIVE_CHECKOUT=false`, `ENABLE_TEST_CHECKOUT=true` and the private test artwork allowlist. Never restore old live flags from an environment snapshot.
+- Keep application email in test mode and restricted to the approved studio address. Supabase Auth has its own SMTP settings.
+- No public launch, real payment, or fresh paid upgrade is authorized.
 
 Supabase Free can pause after low activity. Do not add keepalive traffic to defeat that limit. Reassess plan, backups, and support before real commerce launch.
 
@@ -50,12 +51,13 @@ Historical demo cancellation/refund uses the database-only demo RPC and can rest
 
 ## Email delivery and outbox
 
-Application and webhook transactions insert deduplicated `email_outbox` rows. The Render server claims a bounded batch atomically, renders the relevant customer/admin template, sends through the existing SMTP2GO SMTP user with STARTTLS, and records delivery state/provider ID. Contact and commission notifications use the same SMTP transport after their enquiry rows are safely stored.
+Application and webhook transactions insert deduplicated `email_outbox` rows. The Render server claims a bounded batch atomically, renders the relevant template, sends through SMTP2GO over TLS and records the result. The minute job calls the authenticated worker as a fallback. Check its heartbeat and any uncertain deliveries under Admin → Notifications. Reconcile with provider and inbox evidence before retrying a message whose acceptance is unknown.
 
 Application order notifications use:
 
 ```text
-EMAIL_DELIVERY_MODE=live
+EMAIL_DELIVERY_MODE=test
+EMAIL_TEST_RECIPIENT=hello@artbyelyzaveta.shop
 STORE_NOTIFICATION_EMAIL=hello@artbyelyzaveta.shop
 ```
 
@@ -82,7 +84,7 @@ Required secret placement:
 
 The two outbox secret variables above contain the same secret under environment-specific names. Never use a `NEXT_PUBLIC_` prefix. The retired `AUSTRALIA_POST_API_KEY`, `AUSTRALIA_POST_API_PASSWORD`, `AUSTRALIA_POST_ACCOUNT_NUMBER`, and `TRACKING_CRON_SECRET` variables are not used. The former hourly `art-by-elyzaveta-tracking-hourly` pg_cron job and `tracking-check` function are retired after the signed webhook endpoint is verified.
 
-If 17TRACK is unavailable, save the order as Shipped and retry the same update later. The admin page shows a safe registration error. The existing **Mark delivered** control remains the manual fallback and uses the same atomic timeline/outbox path.
+The server retries a temporary registration failure once, respecting short Retry-After windows. If registration still fails, confirm the tracking number and retry the same shipment update later. Use **Mark delivered** only after independent confirmation of delivery. It uses the same atomic timeline and outbox path.
 
 ## Auth URLs
 
@@ -105,4 +107,4 @@ Password-reset links return to `/reset-password`. Recheck redirects after any do
 
 ## Routine checks
 
-Before each release run formatting, lint, typecheck, unit tests, pgTAP, Playwright, and a production build. Review Supabase security/performance advisors after DDL changes. Review Render build/runtime logs and memory after deployment without changing the Free plan.
+Before each release run formatting, lint, typecheck, unit tests, pgTAP, Playwright, and a production build. Review Supabase security/performance advisors after DDL changes. Review Render build/runtime logs and memory after deployment.

@@ -1,24 +1,24 @@
 # Art by Elyzaveta
 
-Production-oriented ecommerce for original paintings and commissions. The application uses Next.js 16 on Render, Supabase PostgreSQL/Auth/Storage, a no-charge demo checkout, and SMTP2GO transactional email.
+An online shop for original paintings and commissions. The application uses Next.js 16 on Render, Supabase PostgreSQL, Auth and Storage, Stripe Checkout and SMTP2GO transactional email.
 
-The Supabase cutover is on `main`. The public root is a premium coming-soon/signup page, while the full storefront home is directly testable at `/home` and the other test routes remain available. `PAYMENT_MODE=demo` creates real, clearly labelled database orders without collecting card details or calling Stripe. Search indexing and live payments remain disabled.
+The public root serves Coming Soon and the waitlist. Open [the protected preview](https://artbyelyzaveta.shop/preview?next=%2Fhome) with the existing password. Search indexing and public sales remain disabled. See the [private review and test evidence](docs/PRIVATE_REVIEW_2026-12-19.md).
 
 ## Architecture
 
 - Next.js App Router, React, TypeScript, and Tailwind CSS on Render
 - Supabase PostgreSQL with RLS, Auth with mandatory admin TOTP/AAL2, and Storage
-- No-charge demo checkout with transactional order creation, demo refund/reset, and retained Stripe architecture for later approval
+- Embedded Stripe checkout with transactional stock reservations, signed webhooks, refunds and paid invoices
 - SMTP2GO SMTP delivery from the Render server with a durable Supabase email outbox
 - Australia Post tracking through 17TRACK v2.4: server-side registration on dispatch and signed Supabase Edge Function webhooks
 - Pre-generated WebP artwork variants; no paid runtime image transformations
 - Vitest, Playwright, and pgTAP security/commerce suites
 
-No Clerk, Redis, paid Supabase branch, or live Stripe credential is used.
+The private release takes payments only in Stripe test mode and restricts them to isolated review artwork and the studio inbox. Test and live catalogues synchronise separately.
 
 ## Local setup
 
-Requirements: Node.js 22+, Docker Desktop, and Git.
+Use Node.js 22.12 or later, Docker Desktop and Git.
 
 ```bash
 npm install
@@ -37,12 +37,12 @@ Local Supabase uses ports `55430`–`55439` to avoid Windows-reserved `5432x` ra
 
 `.env.example` is authoritative. Important boundaries:
 
-- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` are browser-safe.
+- Supabase and Stripe publishable keys and the public Supabase URL can be sent to the browser.
 - `SUPABASE_SECRET_KEY`, Stripe secret/webhook keys, `TRACK17_API_KEY`, `SMTP2GO_SMTP_USER`, `SMTP2GO_SMTP_PASSWORD`, and `RATE_LIMIT_SECRET` are server-only.
-- `PAYMENT_MODE=demo` selects the current no-card, no-Stripe demo checkout.
-- `ENABLE_TEST_CHECKOUT` is retained for a future separately approved Stripe test activation.
+- Demo checkout is limited to local development with explicit opt-in.
+- The protected Render service uses `PAYMENT_MODE=test`, `ENABLE_TEST_CHECKOUT=true` and `PRELAUNCH_TEST_PAINTING_IDS`.
 - `ENABLE_LIVE_CHECKOUT` must remain `false` until separate go-live approval.
-- `EMAIL_DELIVERY_MODE=live` sends to the intended customer or `STORE_NOTIFICATION_EMAIL`; it requires valid SMTP2GO SMTP credentials.
+- Keep `EMAIL_DELIVERY_MODE=test` with the approved `EMAIL_TEST_RECIPIENT` during review.
 - `ENABLE_SEARCH_INDEXING=false` keeps the migration environment out of search results.
 
 Never commit `.env.local`, production exports, customer data, or private files.
@@ -81,6 +81,7 @@ npm run typecheck
 npm run test
 npm run test:db
 npm run test:e2e
+npm run test:e2e:db
 npm run build
 ```
 
@@ -88,6 +89,6 @@ The suites cover catalogue and input validation, direct RLS and storage access, 
 
 ## Deployment boundary
 
-Render production auto-deploys `main`. Keep `PAYMENT_MODE=demo`, both Stripe checkout flags false, and search indexing disabled until the separate production go-live approval. The remaining external gates are tracked explicitly in the go-live checklist.
+Render deploys manually from `prelaunch/production-readiness`. Keep `PREVIEW_GATE_ENABLED=true` and verify Coming Soon, protected routes and the database-backed health check after every release. Follow [operations](docs/OPERATIONS.md) and [rollback](docs/ROLLBACK.md). The [launch checklist](docs/PRODUCTION_GO_LIVE_CHECKLIST.md) requires separate public launch approval.
 
 Operational detail is in [Operations](docs/OPERATIONS.md), [Migration report](docs/MIGRATION_REPORT.md), [Rollback](docs/ROLLBACK.md), and the [Production go-live checklist](docs/PRODUCTION_GO_LIVE_CHECKLIST.md).
