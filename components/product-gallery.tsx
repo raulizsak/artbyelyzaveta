@@ -202,8 +202,8 @@ export function ProductGallery({ painting }: { painting: Painting }) {
         title="See it in a room"
       >
         <p className="modal-intro">
-          Choose a setting to see how the painting sits in a room. Room images
-          are an indicative preview.
+          Room previews illustrate scale and styling. Any frame shown is for
+          illustration only and is not included.
         </p>
         {currentRoom ? (
           <div className="room-preview-single">

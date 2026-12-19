@@ -1,6 +1,8 @@
+import { publicStorefront } from "@/lib/storefront";
 import type { MetadataRoute } from "next";
+export const dynamic = "force-dynamic";
 export default function robots(): MetadataRoute.Robots {
-  const enabled = process.env.ENABLE_SEARCH_INDEXING === "true";
+  const enabled = publicStorefront();
   return {
     rules: enabled
       ? {

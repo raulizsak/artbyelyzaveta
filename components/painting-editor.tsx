@@ -1,4 +1,5 @@
 "use client";
+import { shippingCents } from "@/lib/shipping";
 
 import Image from "next/image";
 import { GripVertical, ImagePlus, Star, Trash2 } from "lucide-react";
@@ -24,6 +25,7 @@ type PaintingInput = {
   story: string;
   priceAud: string;
   shippingAud: string;
+  shippingOverride: boolean;
   currency: "AUD";
   widthCm: number | null;
   heightCm: number | null;
@@ -57,6 +59,7 @@ const blank: PaintingInput = {
   story: "",
   priceAud: "",
   shippingAud: "0.00",
+  shippingOverride: false,
   currency: "AUD",
   widthCm: null,
   heightCm: null,
@@ -68,8 +71,8 @@ const blank: PaintingInput = {
   framed: false,
   frameDescription: null,
   signed: true,
-  readyToHang: true,
-  certificate: true,
+  readyToHang: false,
+  certificate: false,
   status: "draft",
   featured: false,
   year: new Date().getFullYear(),
@@ -199,6 +202,10 @@ export function PaintingEditor({
             : next.widthCm > next.heightCm
               ? "landscape"
               : "portrait";
+      if (!next.shippingOverride)
+        next.shippingAud = (
+          shippingCents(next.widthCm, next.heightCm) / 100
+        ).toFixed(2);
       return next;
     });
 
@@ -535,7 +542,7 @@ export function PaintingEditor({
   );
 
   const checkbox = (
-    key: "signed" | "readyToHang" | "certificate" | "featured",
+    key: "readyToHang" | "shippingOverride" | "featured",
     label: string,
   ) => (
     <label className="consent-field">
@@ -692,30 +699,7 @@ export function PaintingEditor({
                 change artwork orientation.
               </small>
             </label>
-            <label className="form-field">
-              <span>Frame</span>
-              <select
-                onChange={(event) =>
-                  update("framed", event.target.value === "framed")
-                }
-                value={form.framed ? "framed" : "unframed"}
-              >
-                <option value="unframed">Unframed</option>
-                <option value="framed">Framed</option>
-              </select>
-            </label>
-            {form.framed ? (
-              <label className="form-field form-field--wide">
-                <span>Frame details (optional)</span>
-                <input
-                  onChange={(event) =>
-                    update("frameDescription", event.target.value || null)
-                  }
-                  placeholder="Natural oak floating frame"
-                  value={form.frameDescription ?? ""}
-                />
-              </label>
-            ) : null}
+            <p>Unframed · Hand-signed on the front · No certificate supplied</p>
           </div>
         </EditorSection>
 
@@ -734,13 +718,17 @@ export function PaintingEditor({
                     update("shippingAud", event.target.value)
                   }
                   aria-label="Shipping cost (AUD)"
-                  placeholder="20.25"
+                  readOnly={!form.shippingOverride}
                   required
                   value={form.shippingAud}
                 />
               </div>
             </label>
             <div className="painting-editor__currency">
+              {checkbox("shippingOverride", "Override automatic shipping")}
+              <small>
+                Longest side up to 40 cm $15 · Up to 60 cm $20 · Over 60 cm $30
+              </small>
               <span>Store currency</span>
               <strong>AUD</strong>
               <small>Managed automatically for this shop.</small>
@@ -854,9 +842,7 @@ export function PaintingEditor({
 
         <EditorSection title="Included & featured details">
           <div className="editor-checks">
-            {checkbox("signed", "Signed by the artist")}
             {checkbox("readyToHang", "Ready to hang")}
-            {checkbox("certificate", "Certificate of authenticity included")}
             {checkbox("featured", "Featured painting")}
           </div>
         </EditorSection>
@@ -968,9 +954,7 @@ export function PaintingEditor({
           </div>
           <div>
             <dt>Framing</dt>
-            <dd>
-              {form.framed ? form.frameDescription || "Framed" : "Unframed"}
-            </dd>
+            <dd>Unframed</dd>
           </div>
           <div>
             <dt>Shipping</dt>

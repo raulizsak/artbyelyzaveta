@@ -58,6 +58,7 @@ export default async function Page({
         description: data.description,
         story: data.story,
         priceAud: (data.price_cents / 100).toFixed(2),
+        shippingOverride: data.shipping_override,
         shippingAud: (data.shipping_cents / 100).toFixed(2),
         currency: "AUD",
         widthCm: data.width_cm === null ? null : Number(data.width_cm),

@@ -1128,6 +1128,7 @@ export type Database = {
           height_cm: number | null;
           id: string;
           legacy_convex_id: string | null;
+          marketplace_hold: boolean;
           medium: string | null;
           orientation: string | null;
           price_cents: number;
@@ -1138,6 +1139,7 @@ export type Database = {
           seo_description: string | null;
           seo_title: string | null;
           shipping_cents: number;
+          shipping_override: boolean;
           signed: boolean;
           slug: string;
           status: string;
@@ -1161,6 +1163,7 @@ export type Database = {
           height_cm?: number | null;
           id?: string;
           legacy_convex_id?: string | null;
+          marketplace_hold?: boolean;
           medium?: string | null;
           orientation?: string | null;
           price_cents: number;
@@ -1171,6 +1174,7 @@ export type Database = {
           seo_description?: string | null;
           seo_title?: string | null;
           shipping_cents?: number;
+          shipping_override?: boolean;
           signed?: boolean;
           slug: string;
           status?: string;
@@ -1194,6 +1198,7 @@ export type Database = {
           height_cm?: number | null;
           id?: string;
           legacy_convex_id?: string | null;
+          marketplace_hold?: boolean;
           medium?: string | null;
           orientation?: string | null;
           price_cents?: number;
@@ -1204,6 +1209,7 @@ export type Database = {
           seo_description?: string | null;
           seo_title?: string | null;
           shipping_cents?: number;
+          shipping_override?: boolean;
           signed?: boolean;
           slug?: string;
           status?: string;

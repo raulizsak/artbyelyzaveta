@@ -288,7 +288,7 @@ export function CheckoutClient({
                 <span>02</span>
                 <div>
                   <h2>Delivery</h2>
-                  <p>Choose insured shipping or personal collection.</p>
+                  <p>Choose Australian shipping or personal collection.</p>
                 </div>
               </div>
               <fieldset className="choice-cards">

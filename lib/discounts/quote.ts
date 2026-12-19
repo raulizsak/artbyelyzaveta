@@ -1,3 +1,8 @@
+import {
+  liveEligible,
+  publicStorefront,
+  isReviewArtwork,
+} from "@/lib/storefront";
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -27,14 +32,20 @@ export async function quoteCommerce(input: {
   const paintingIds = [...new Set(input.paintingIds)];
   const { data: paintings } = await admin
     .from("paintings")
-    .select("id, price_cents, shipping_cents, currency, status, published_at")
+    .select(
+      "id, slug, category, marketplace_hold, price_cents, shipping_cents, currency, status, published_at",
+    )
     .in("id", paintingIds);
   if (
     !paintings ||
     paintings.length !== paintingIds.length ||
     paintings.some(
       (painting) =>
-        painting.status !== "available" || painting.published_at === null,
+        painting.status !== "available" ||
+        painting.published_at === null ||
+        (publicStorefront() && !liveEligible(painting)) ||
+        (isReviewArtwork(painting) &&
+          process.env.ENABLE_TEST_CHECKOUT !== "true"),
     )
   )
     throw new QuoteError("painting_unavailable");

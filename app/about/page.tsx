@@ -52,8 +52,8 @@ export default function AboutPage() {
           </p>
           <p>
             The result is a singular painting intended to live with its
-            collector for years. Every original is accompanied by a certificate
-            of authenticity.
+            collector for years. Lisa hand-signs every original on the front.
+            Paintings are supplied unframed.
           </p>
           <Link className="view-painting" href="/shop">
             View available work <ArrowRight aria-hidden="true" size={18} />

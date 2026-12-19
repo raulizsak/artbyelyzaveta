@@ -1,3 +1,4 @@
+import { paintingTerms } from "@/lib/shipping";
 import { NextResponse } from "next/server";
 import { getAccountIdentity } from "@/lib/auth/authorization";
 import { paintingInputSchema } from "@/lib/painting-admin";
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
       description: value.description,
       story: value.story,
       price_cents: value.priceAud,
-      shipping_cents: value.shippingAud,
+      ...paintingTerms(value),
       currency: value.currency,
       width_cm: value.widthCm,
       height_cm: value.heightCm,
@@ -35,11 +36,7 @@ export async function POST(request: Request) {
       surface: value.surface,
       category: value.category,
       orientation: value.orientation,
-      framed: value.framed,
-      frame_description: value.frameDescription,
-      signed: value.signed,
       ready_to_hang: value.readyToHang,
-      certificate: value.certificate,
       status: "draft",
       featured: value.featured,
       year: value.year,

@@ -9,9 +9,15 @@ const PAGE_SIZE = 25;
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+  searchParams: Promise<{
+    history?: string;
+    q?: string;
+    status?: string;
+    page?: string;
+  }>;
 }) {
   const params = await searchParams;
+  const tests = params.history === "test";
   const page = Math.max(1, Number.parseInt(params.page || "1", 10) || 1);
   const search = (params.q || "")
     .replace(/[^a-zA-Z0-9@. +_-]/g, "")
@@ -32,9 +38,12 @@ export default async function Page({
   let query = supabase
     .from("orders")
     .select(
-      "order_reference, created_at, customer_first_name, customer_last_name, customer_email, total_cents, currency, payment_status, delivery_method, fulfillment_status, order_status, order_type, commission_eta, is_demo, order_items(title)",
+      "order_reference, created_at, customer_first_name, customer_last_name, customer_email, total_cents, currency, payment_status, delivery_method, fulfillment_status, order_status, order_type, commission_eta, is_demo,stripe_mode, order_items(title)",
       { count: "exact" },
     );
+  query = tests
+    ? query.or("is_demo.eq.true,stripe_mode.eq.test")
+    : query.eq("is_demo", false).or("stripe_mode.is.null,stripe_mode.eq.live");
   if (search)
     query = query.or(
       [
@@ -72,6 +81,14 @@ export default async function Page({
         </div>
       </div>
       <form className="admin-filters">
+        <select
+          name="history"
+          aria-label="Order history"
+          defaultValue={tests ? "test" : "business"}
+        >
+          <option value="business">Business orders</option>
+          <option value="test">Test and demo archive</option>
+        </select>
         <input
           defaultValue={search}
           name="q"
@@ -111,7 +128,9 @@ export default async function Page({
               <span>
                 <strong>
                   {order.order_reference}{" "}
-                  {order.is_demo ? (
+                  {order.stripe_mode === "test" ? (
+                    <span className="demo-badge">TEST</span>
+                  ) : order.is_demo ? (
                     <span className="demo-badge">DEMO</span>
                   ) : null}
                 </strong>
@@ -141,7 +160,7 @@ export default async function Page({
       <div className="pagination">
         {page > 1 ? (
           <Link
-            href={`?page=${page - 1}&q=${encodeURIComponent(search)}&status=${params.status || "all"}`}
+            href={`?history=${tests ? "test" : "business"}&page=${page - 1}&q=${encodeURIComponent(search)}&status=${params.status || "all"}`}
           >
             Previous
           </Link>
@@ -150,7 +169,7 @@ export default async function Page({
         )}
         {(count ?? 0) > page * PAGE_SIZE ? (
           <Link
-            href={`?page=${page + 1}&q=${encodeURIComponent(search)}&status=${params.status || "all"}`}
+            href={`?history=${tests ? "test" : "business"}&page=${page + 1}&q=${encodeURIComponent(search)}&status=${params.status || "all"}`}
           >
             Next
           </Link>

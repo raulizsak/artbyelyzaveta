@@ -1,3 +1,4 @@
+import { publicStorefront } from "@/lib/storefront";
 import "server-only";
 
 const required = (name: string) => {
@@ -26,7 +27,14 @@ export type StripeMode = "test" | "live";
 
 export const getPaymentMode = (): "disabled" | "demo" | StripeMode => {
   const value = process.env.PAYMENT_MODE?.trim().toLowerCase();
-  if (value === "live" || value === "test") return value;
+  if (value === "live") return publicStorefront() ? "live" : "disabled";
+  if (
+    value === "test" &&
+    (process.env.NODE_ENV !== "production" ||
+      process.env.ENABLE_TEST_CHECKOUT === "true") &&
+    !publicStorefront()
+  )
+    return "test";
   if (
     value === "demo" &&
     process.env.NODE_ENV !== "production" &&
@@ -74,11 +82,12 @@ export const isStripeModeConfigured = (mode: StripeMode) => {
 
 export const isStripeTestConfigured = () => isStripeModeConfigured("test");
 
-export const isLiveCheckoutEnabled = () =>
-  process.env.ENABLE_LIVE_CHECKOUT === "true";
+export const isLiveCheckoutEnabled = () => publicStorefront();
 
 export const isTestCheckoutEnabled = () =>
-  process.env.ENABLE_TEST_CHECKOUT === "true" && isStripeTestConfigured();
+  !publicStorefront() &&
+  process.env.ENABLE_TEST_CHECKOUT === "true" &&
+  isStripeTestConfigured();
 
 export const isStripeCheckoutEnabled = (mode = getPaymentMode()) =>
   mode === "test"

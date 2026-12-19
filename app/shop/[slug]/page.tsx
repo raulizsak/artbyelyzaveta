@@ -119,25 +119,22 @@ export default async function ProductPage({ params }: Props) {
             <div>
               <dt>Framing</dt>
               <dd>
-                {painting.frameDescription ??
-                  (painting.framed ? "Framed" : "Unframed")}
+                Unframed. Any frame shown is illustrative and is not included.
               </dd>
             </div>
+            {painting.readyToHang && (
+              <div>
+                <dt>Hanging</dt>
+                <dd>Ready to hang</dd>
+              </div>
+            )}
             <div>
-              <dt>Hanging</dt>
-              <dd>
-                {painting.readyToHang
-                  ? "Ready to hang"
-                  : "Hanging arrangement required"}
-              </dd>
+              <dt>Signature</dt>
+              <dd>Hand-signed by the artist on the front</dd>
             </div>
             <div>
-              <dt>Authenticity</dt>
-              <dd>
-                {painting.certificate
-                  ? "Certificate included"
-                  : "Contact the artist"}
-              </dd>
+              <dt>Certificate</dt>
+              <dd>No certificate of authenticity is supplied.</dd>
             </div>
           </dl>
           <div className="product-actions">
@@ -176,8 +173,10 @@ export default async function ProductPage({ params }: Props) {
               <AccordionTrigger>Delivery & collection</AccordionTrigger>
               <AccordionContent>
                 <p>
-                  Shipping or Melbourne collection arrangements are confirmed
-                  personally. Shipping is not silently estimated or added.
+                  Australian shipping is{" "}
+                  {formatMoney(painting.shippingCents, painting.currency)} for
+                  this painting. Shipping is added per painting. Collection in
+                  Melbourne is free.
                 </p>
               </AccordionContent>
             </AccordionItem>

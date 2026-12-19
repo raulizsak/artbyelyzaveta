@@ -22,6 +22,13 @@ export const checkoutSchema = z
   })
   .superRefine((value, context) => {
     if (value.delivery === "shipping") {
+      if (!/^(au|australia)$/i.test(value.country))
+        context.addIssue({
+          code: "custom",
+          path: ["country"],
+          message:
+            "Online shipping is available within Australia. Please contact the studio for other destinations.",
+        });
       for (const field of [
         "address",
         "suburb",

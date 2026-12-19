@@ -14,10 +14,10 @@ test("buyer can browse, use a duplicate-safe bag and reach disabled Stripe check
   await page.route("**/api/checkout/quote", (route) =>
     route.fulfill({
       json: {
-        subtotalCents: 137000,
+        subtotalCents: 123300,
         discountCents: 0,
-        shippingCents: 0,
-        totalCents: 137000,
+        shippingCents: 3000,
+        totalCents: 126300,
         currency: "AUD",
         discounts: [],
       },

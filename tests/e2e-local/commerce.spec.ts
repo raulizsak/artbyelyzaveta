@@ -154,6 +154,18 @@ test("real local admin creates, uploads, reorders, publishes, edits and archives
   const slug = title.toLowerCase().replaceAll(" ", "-");
   await page.getByLabel("Painting title", { exact: true }).fill(title);
   await page.getByLabel("Price (AUD)", { exact: true }).fill("850.25");
+  const cost = page.getByLabel("Shipping cost (AUD)", { exact: true });
+  await page.getByLabel("Width", { exact: true }).fill("30");
+  for (const [height, expected] of [
+    ["40", "15.00"],
+    ["41", "20.00"],
+    ["60", "20.00"],
+    ["61", "30.00"],
+  ]) {
+    await page.getByLabel("Height", { exact: true }).fill(height);
+    await expect(cost).toHaveValue(expected);
+  }
+  await page.getByLabel("Override automatic shipping").check();
   await page.getByLabel("Shipping cost (AUD)", { exact: true }).fill("25.50");
   await page.getByLabel("Width", { exact: true }).fill("60");
   await page.getByLabel("Height", { exact: true }).fill("80");
@@ -389,6 +401,7 @@ for (const method of ["collection", "shipping"] as const) {
           title: "Isolated concurrency fixture",
           price_cents: 50000,
           shipping_cents: 2500,
+          shipping_override: true,
           currency: "AUD",
           status: "available",
           published_at: new Date().toISOString(),

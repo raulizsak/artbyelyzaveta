@@ -11,7 +11,8 @@ import type {
   PaintingMedia,
   PaintingStatus,
 } from "@/lib/catalog";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { publicStorefront } from "@/lib/storefront";
 
 type PaintingRow = {
   id: string;
@@ -144,7 +145,7 @@ async function loadPaintings(slug?: string): Promise<Painting[]> {
         : LOCAL_CATALOGUE_FIXTURE;
     throw new Error("The collection is temporarily unavailable.");
   }
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   let query = supabase
     .from("paintings")
     .select(
@@ -162,6 +163,7 @@ async function loadPaintings(slug?: string): Promise<Painting[]> {
     .not("published_at", "is", null)
     .order("featured", { ascending: false })
     .order("created_at", { ascending: false });
+  if (publicStorefront()) query = query.eq("marketplace_hold", false);
   if (slug) query = query.eq("slug", slug);
   const { data, error } = await query.abortSignal(AbortSignal.timeout(20_000));
 
@@ -176,7 +178,8 @@ async function loadPaintings(slug?: string): Promise<Painting[]> {
     // Fixtures are never part of the collection or sitemap. Only the allowlisted
     // detail URLs can open, and only in the password-protected test deployment.
     return Boolean(
-      slug &&
+      !publicStorefront() &&
+        slug &&
         process.env.PREVIEW_GATE_ENABLED === "true" &&
         process.env.PAYMENT_MODE === "test" &&
         process.env.ENABLE_TEST_CHECKOUT === "true" &&

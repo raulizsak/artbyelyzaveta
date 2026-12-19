@@ -30,6 +30,8 @@ Where the Australian Consumer Law gives you rights or remedies that are inconsis
 
 Unless otherwise stated, artworks offered as originals are one-of-one physical artworks.
 
+Original paintings are hand-signed on the front and supplied unframed without a certificate of authenticity. Any frame shown in a room preview is illustrative only.
+
 We make reasonable efforts to ensure photographs, dimensions, materials, framing information, descriptions and other details displayed on the website accurately represent each artwork.
 
 Colours and appearance may vary slightly between the physical artwork and images displayed on different devices because of photography, lighting and screen settings. This does not affect any rights you may have where an artwork is materially different from its description or otherwise fails to meet an applicable consumer guarantee.
@@ -190,6 +192,8 @@ The timeframe provided with an individual commission proposal may be shorter or 
 The timeframe stated in an accepted commission proposal should be treated as the more specific estimate for that commission.
 
 ### 4. Shipping Charges
+
+Australian shipping is charged per original painting. The longest side determines the standard rate. Up to 40 cm costs $15, over 40 cm to 60 cm costs $20 and over 60 cm costs $30. If special handling changes the rate, the amount shown for that painting applies. Collection is free. Discounts apply to artwork only.
 
 Where shipping charges apply, the available shipping method and charge will be shown during checkout or included in a custom commission proposal before payment is finalised.
 

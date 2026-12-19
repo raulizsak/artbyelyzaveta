@@ -10,8 +10,8 @@ export const LOCAL_CATALOGUE_FIXTURE: Painting[] = [
       "An original oil landscape on canvas, bringing together rolling green country, grazing cattle and the gentle light of dusk.",
     story:
       "A quiet rural scene unfolds beneath an expressive evening sky. The winding track, long shadows and distant fields lead the eye through a landscape made for slow looking.",
-    priceCents: 137000,
-    shippingCents: 0,
+    priceCents: 123300,
+    shippingCents: 3000,
     currency: "AUD",
     widthCm: 90,
     heightCm: 60,
@@ -24,13 +24,13 @@ export const LOCAL_CATALOGUE_FIXTURE: Painting[] = [
     frameDescription: "Unframed",
     signed: true,
     readyToHang: true,
-    certificate: true,
+    certificate: false,
     status: "available",
     featured: true,
     year: null,
     seoTitle: "Cows at Dusk — Original Oil Painting | Art by Elyzaveta",
     seoDescription:
-      "Cows at Dusk, an original 90 × 60 cm oil painting on canvas by Elyzaveta Izsak. Ready to hang and supplied with a certificate of authenticity.",
+      "Cows at Dusk, an original 90 × 60 cm oil painting on canvas by Elyzaveta Izsak. Unframed and hand-signed on the front.",
     createdAt: "2026-01-01T00:00:00.000Z",
     media: [
       [

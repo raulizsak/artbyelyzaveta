@@ -1,3 +1,4 @@
+import { publicStorefront } from "@/lib/storefront";
 import "server-only";
 
 import nodemailer from "nodemailer";
@@ -70,16 +71,13 @@ export function assertTransactionalEmailConfigured() {
   required("SMTP2GO_SMTP_HOST");
   required("SMTP2GO_SMTP_USER");
   required("SMTP2GO_SMTP_PASSWORD");
-  if (
-    process.env.EMAIL_DELIVERY_MODE !== "live" &&
-    !process.env.EMAIL_TEST_RECIPIENT?.trim()
-  )
+  if (!publicStorefront() && !process.env.EMAIL_TEST_RECIPIENT?.trim())
     throw new Error("Email delivery mode is not configured");
 }
 
 export async function deliverTransactionalEmail(input: TransactionalEmail) {
   assertTransactionalEmailConfigured();
-  const live = process.env.EMAIL_DELIVERY_MODE === "live";
+  const live = publicStorefront();
   const recipient = live ? input.to : required("EMAIL_TEST_RECIPIENT");
   const info = await getTransport().sendMail({
     from: required("EMAIL_FROM"),

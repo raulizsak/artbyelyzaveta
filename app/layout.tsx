@@ -1,3 +1,4 @@
+import { publicStorefront } from "@/lib/storefront";
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import { Providers } from "@/components/providers";
@@ -16,31 +17,33 @@ const sans = Inter({
   variable: "--font-sans",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: {
-    default: `${SITE_NAME} | Original Paintings`,
-    template: `%s | ${SITE_NAME}`,
-  },
-  description: SITE_DESCRIPTION,
-  robots:
-    process.env.ENABLE_SEARCH_INDEXING === "true"
+export const dynamic = "force-dynamic";
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: `${SITE_NAME} | Original Paintings`,
+      template: `%s | ${SITE_NAME}`,
+    },
+    description: SITE_DESCRIPTION,
+    robots: publicStorefront()
       ? { index: true, follow: true }
       : { index: false, follow: false },
-  openGraph: {
-    title: `${SITE_NAME} | Original Paintings`,
-    description: SITE_DESCRIPTION,
-    locale: "en_AU",
-    type: "website",
-    images: [
-      {
-        url: "/optimized/artwork/cows-at-dusk-warm-room-main.webp",
-        width: 1122,
-        height: 1402,
-      },
-    ],
-  },
-};
+    openGraph: {
+      title: `${SITE_NAME} | Original Paintings`,
+      description: SITE_DESCRIPTION,
+      locale: "en_AU",
+      type: "website",
+      images: [
+        {
+          url: "/optimized/artwork/cows-at-dusk-warm-room-main.webp",
+          width: 1122,
+          height: 1402,
+        },
+      ],
+    },
+  };
+}
 
 export default function RootLayout({
   children,
@@ -49,7 +52,7 @@ export default function RootLayout({
     <html data-scroll-behavior="smooth" lang="en-AU">
       <body className={`${display.variable} ${sans.variable}`}>
         <Providers>
-          <SiteChrome>{children}</SiteChrome>
+          <SiteChrome publicHome={publicStorefront()}>{children}</SiteChrome>
         </Providers>
       </body>
     </html>

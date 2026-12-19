@@ -3,9 +3,9 @@ begin;
 select plan(23);
 set local role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
-insert into public.paintings (id,slug,title,price_cents,shipping_cents,currency,status,published_at)
-values ('ab000000-0000-4000-8000-000000000001','prelaunch-local-one','Isolated test artwork',100000,2500,'AUD','available',now()),
-('ab000000-0000-4000-8000-000000000002','prelaunch-local-two','Isolated collection artwork',80000,4200,'AUD','available',now());
+insert into public.paintings (id,slug,title,price_cents,shipping_cents,shipping_override,currency,status,published_at)
+values ('ab000000-0000-4000-8000-000000000001','prelaunch-local-one','Isolated test artwork',100000,2500,true,'AUD','available',now()),
+('ab000000-0000-4000-8000-000000000002','prelaunch-local-two','Isolated collection artwork',80000,4200,true,'AUD','available',now());
 insert into public.discounts(code,discount_type,percent_off,starts_at) values ('PRELAUNCH10','percentage',10,now()-interval '1 minute');
 create temporary table shipping as select * from public.create_commerce_checkout(
 array['ab000000-0000-4000-8000-000000000001'::uuid],null,'qa@example.test','QA','Buyer','0400000000','{"line1":"1 Test St"}','shipping',null,array['PRELAUNCH10'],30);

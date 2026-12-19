@@ -4,10 +4,16 @@ import { usePathname } from "next/navigation";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
-export function SiteChrome({ children }: { children: React.ReactNode }) {
+export function SiteChrome({
+  children,
+  publicHome,
+}: {
+  children: React.ReactNode;
+  publicHome: boolean;
+}) {
   const pathname = usePathname();
   if (
-    pathname === "/" ||
+    (pathname === "/" && !publicHome) ||
     pathname === "/preview" ||
     pathname.startsWith("/admin")
   )

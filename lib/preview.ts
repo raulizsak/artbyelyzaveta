@@ -1,3 +1,4 @@
+import { privateReview } from "./storefront";
 export const PREVIEW_COOKIE_NAME = "abe-preview-access";
 export const PREVIEW_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 
@@ -29,7 +30,7 @@ function equalBytes(left: Uint8Array, right: Uint8Array) {
 }
 
 export function isPreviewGateEnabled() {
-  return process.env.PREVIEW_GATE_ENABLED === "true";
+  return privateReview();
 }
 
 const publicPreviewPaths = new Set([

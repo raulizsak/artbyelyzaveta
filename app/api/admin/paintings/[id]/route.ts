@@ -1,3 +1,4 @@
+import { paintingTerms } from "@/lib/shipping";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccountIdentity } from "@/lib/auth/authorization";
@@ -63,7 +64,7 @@ export async function PATCH(
       description: value.description,
       story: value.story,
       price_cents: value.priceAud,
-      shipping_cents: value.shippingAud,
+      ...paintingTerms(value),
       currency: value.currency,
       width_cm: value.widthCm,
       height_cm: value.heightCm,
@@ -72,11 +73,7 @@ export async function PATCH(
       surface: value.surface,
       category: value.category,
       orientation: value.orientation,
-      framed: value.framed,
-      frame_description: value.frameDescription,
-      signed: value.signed,
       ready_to_hang: value.readyToHang,
-      certificate: value.certificate,
       status: value.status,
       featured: value.featured,
       year: value.year,

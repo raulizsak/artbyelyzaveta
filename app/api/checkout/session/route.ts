@@ -1,3 +1,4 @@
+import { liveEligible } from "@/lib/storefront";
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { checkoutSchema } from "@/lib/checkout";
@@ -87,8 +88,8 @@ export async function POST(request: Request) {
     if (
       paymentMode === "test" &&
       process.env.NODE_ENV === "production" &&
-      input.email.toLowerCase() !==
-        process.env.EMAIL_TEST_RECIPIENT?.trim().toLowerCase()
+      input.email !== process.env.EMAIL_TEST_RECIPIENT?.trim().toLowerCase() &&
+      input.email !== process.env.PRELAUNCH_TEST_CUSTOMER?.trim().toLowerCase()
     )
       return NextResponse.json(
         {
@@ -118,16 +119,12 @@ export async function POST(request: Request) {
     if (paymentMode === "live") {
       const check = await admin
         .from("paintings")
-        .select("slug,category")
+        .select("slug,category,marketplace_hold")
         .in("id", input.paintingIds);
       if (
         check.error ||
         check.data.length !== input.paintingIds.length ||
-        check.data.some(
-          (p) =>
-            p.slug.startsWith("private-review-") ||
-            p.category === "Pre-launch verification",
-        )
+        check.data.some((p) => !liveEligible(p))
       ) {
         return NextResponse.json(
           { error: "This artwork is not available for purchase." },

@@ -34,19 +34,32 @@ export default async function Page() {
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
+      .eq("is_demo", false)
+      .or("stripe_mode.is.null,stripe_mode.eq.live")
       .eq("payment_status", "paid")
       .eq("fulfillment_status", "unfulfilled"),
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
+      .eq("is_demo", false)
+      .or("stripe_mode.is.null,stripe_mode.eq.live")
       .eq("fulfillment_status", "preparing"),
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
+      .eq("is_demo", false)
+      .or("stripe_mode.is.null,stripe_mode.eq.live")
       .eq("fulfillment_status", "shipped"),
     supabase
       .from("return_requests")
-      .select("id", { count: "exact", head: true })
+      .select("id,orders!inner(is_demo,stripe_mode)", {
+        count: "exact",
+        head: true,
+      })
+      .eq("orders.is_demo", false)
+      .or("stripe_mode.is.null,stripe_mode.eq.live", {
+        referencedTable: "orders",
+      })
       .in("status", ["requested", "needs_information", "awaiting_return"]),
     supabase
       .from("paintings")
@@ -62,6 +75,8 @@ export default async function Page() {
       .select(
         "order_reference, customer_first_name, customer_last_name, payment_status, fulfillment_status, is_demo, created_at, order_items(title, image_path)",
       )
+      .eq("is_demo", false)
+      .or("stripe_mode.is.null,stripe_mode.eq.live")
       .order("created_at", { ascending: false })
       .limit(5),
   ]);

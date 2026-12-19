@@ -1,14 +1,24 @@
+import { publicStorefront } from "@/lib/storefront";
+import StoreHome from "@/components/store-home";
 import type { Metadata } from "next";
 import { BrandLogo } from "@/components/brand-logo";
 import { ComingSoonSignup } from "@/components/coming-soon-signup";
 
-export const metadata: Metadata = {
-  title: "Coming soon",
-  description:
-    "The new Art by Elyzaveta shop is coming soon. Join the private launch list.",
-};
+export function generateMetadata(): Metadata {
+  return publicStorefront()
+    ? {
+        title: "Original oil paintings from Melbourne",
+        alternates: { canonical: "/" },
+      }
+    : {
+        title: "Coming soon",
+        description:
+          "The new Art by Elyzaveta shop is coming soon. Join the private launch list.",
+      };
+}
 
 export default function HomePage() {
+  if (publicStorefront()) return <StoreHome />;
   return (
     <main className="coming-soon" id="main-content">
       <div className="coming-soon__wash" aria-hidden="true" />

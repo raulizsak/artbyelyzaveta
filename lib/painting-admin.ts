@@ -21,6 +21,7 @@ export const paintingInputSchema = z
     story: z.string().trim().max(10000),
     priceAud: audAmount,
     shippingAud: audAmount,
+    shippingOverride: z.boolean().default(false),
     currency: z.literal("AUD"),
     widthCm: z.number().positive().nullable(),
     heightCm: z.number().positive().nullable(),

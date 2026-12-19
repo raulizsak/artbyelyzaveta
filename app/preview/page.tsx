@@ -1,3 +1,5 @@
+import { publicStorefront } from "@/lib/storefront";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { BrandLogo } from "@/components/brand-logo";
 import { PreviewAccessForm } from "@/components/preview-access-form";
@@ -13,6 +15,7 @@ export default async function PreviewPage({
 }: {
   searchParams: Promise<{ next?: string }>;
 }) {
+  if (publicStorefront()) redirect("/");
   const next = safePreviewNext((await searchParams).next);
   return (
     <main className="preview-gate" id="main-content">
